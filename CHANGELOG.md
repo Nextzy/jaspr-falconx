@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.6.1
+
+### Fixed
+
+- An app can list any set of `jaspr_fal*` packages at one release tag, such as `jaspr_falconnect` with `jaspr_falmodel`. Each package now depends on its siblings as git dependencies at the release tag instead of `path: ../`. Tags up to 4.6.0 still need the tag's full commit hash as `ref:` when one listed package depends on another.
+
+### Changed
+
+- `jaspr_falmonitor` moves from 0.2.0 to 4.6.1 and now carries the repository version like every other package.
+- An app that builds against a local clone through `dependency_overrides` must override every `jaspr_fal*` package it reaches; a sibling left out stays on its git `ref:`.
+
 ## 4.6.0
 
 Library defects that the package skills had documented as gotchas are fixed, and several defaults change, so read Changed before you upgrade. `jaspr_falmonitor` moves from 0.1.0 to 0.2.0.

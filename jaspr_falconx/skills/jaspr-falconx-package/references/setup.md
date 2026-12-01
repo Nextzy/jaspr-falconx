@@ -26,7 +26,7 @@ dependencies:
   jaspr_falconx:                     # or one package from the table
     git:
       url: https://github.com/Nextzy/jaspr-falconx
-      ref: <version>                 # a tag such as the latest from `git ls-remote --tags`, or its commit hash; see below
+      ref: <version>                 # a release tag, such as the latest from `git ls-remote --tags`
       path: jaspr_falconx            # the package name: jaspr_faltool, jaspr_falserver, ...
 environment:
   sdk: ">=3.13.0 <4.0.0"            # not below the constraint in jaspr_falconx/pubspec.yaml
@@ -38,25 +38,11 @@ Add `jaspr` beside it with a constraint that allows the one in `jaspr_falconx/pu
 
 Use the same `ref:` and the same `url` spelling for every `jaspr_fal*` package you list, across every pubspec of a workspace. Pub treats a `.git` suffix, an SSH URL, or another ref as a different source.
 
-Inside the repository, a package names its siblings with `path: ../<package>`. Pub resolves such a path inside the same git checkout, at the commit hash your `ref:` resolved to, not at the tag name. So:
-
-- A tag works when no package you list depends on another package you list: `jaspr_falconx` alone, `jaspr_falconx` with `jaspr_falserver`, or `jaspr_falstore` with `jaspr_falmonitor`.
-- When one listed package depends on another, a tag fails version solving with "jaspr_falmodel from git ... at `<hash>` in jaspr_falmodel is required". Write the tag's full 40-character commit hash as `ref:` for every listed package; a short hash fails the same way. Read it with `git ls-remote --tags https://github.com/Nextzy/jaspr-falconx 'refs/tags/<version>' 'refs/tags/<version>^{}'`. For an annotated tag this prints two lines; take the hash on the `refs/tags/<version>^{}` line, because the other one is the tag object's hash and fails the same way. A lightweight tag prints one line, and its hash is the commit.
-
-| Package | Depends on these siblings |
-|---|---|
-| `jaspr_faltool` | none |
-| `jaspr_falmodel` | `jaspr_faltool` |
-| `jaspr_falconnect` | `jaspr_falmodel`, `jaspr_faltool` |
-| `jaspr_falstore` | `jaspr_falmodel`, `jaspr_faltool` |
-| `jaspr_falmonitor` | `jaspr_faltool` |
-| `jaspr_falkit` | `jaspr_falmodel`, `jaspr_falstore`, `jaspr_faltool` |
-| `jaspr_falconx` | every package except `jaspr_falserver` |
-| `jaspr_falserver` | none (only `jaspr` and `shelf`) |
+Each package depends on its siblings as git dependencies on this repository at its own release tag, so any set of packages resolves at one tag, such as `jaspr_falconnect` with `jaspr_falmodel`.
 
 `jaspr_faltool`, `jaspr_falmodel`, and `jaspr_falconnect` depend on `dart_faltool`, `dart_falmodel`, and `dart_falconnect` as git dependencies from `https://github.com/Nextzy/dart-falconx`, at the ref their own `pubspec.yaml` pins. List a `dart_fal*` package yourself only with that url and that ref.
 
-To build against a local clone, put `dependency_overrides` with `path:` entries in a gitignored `pubspec_overrides.yaml` beside the app's `pubspec.yaml`.
+To build against a local clone, put `dependency_overrides` with `path:` entries in a gitignored `pubspec_overrides.yaml` beside the app's `pubspec.yaml`. Override every `jaspr_fal*` package your dependencies reach, not only the ones you list: an override that is missing leaves that sibling on its git `ref:`, so your local edits to it do not build.
 
 ## Imports
 

@@ -1,6 +1,6 @@
 name: jaspr_falconnect
 description: A new Flutter package project.
-version: 4.6.0
+version: 4.6.1
 publish_to: none
 
 environment:
@@ -15,13 +15,18 @@ dependencies:
     git:
       url: https://github.com/Nextzy/dart-falconx
       path: dart_falconnect
-      ref: 2.5.0
-#    path: /Users/nonthawit/Data/Github/FalconX/dart-falconx/dart_falconnect
+      ref: 2.5.1
   freezed_annotation: ^3.1.0
   jaspr_falmodel:
-    path: ../jaspr_falmodel
+    git:
+      url: https://github.com/Nextzy/jaspr-falconx
+      ref: 4.6.1
+      path: jaspr_falmodel
   jaspr_faltool:
-    path: ../jaspr_faltool
+    git:
+      url: https://github.com/Nextzy/jaspr-falconx
+      ref: 4.6.1
+      path: jaspr_faltool
   pretty_dio_logger: ^1.4.0
 
 dev_dependencies:

@@ -69,7 +69,7 @@ class _ThemeToggleState extends State<ThemeToggle> {
 }
 ```
 
-To start the island from the saved preference, read it in `initState` behind `kIsWeb` with `KeyValueStorage` from `jaspr_falstore` (not re-exported by this barrel): `ThemeMode.values.asNameMap()[KeyValueStorage.instance.load(themeStorageKey)] ?? ThemeMode.system`. The stored value is the bare name (`dark`), not the `toJson` map, so `ThemeMode.fromJson` does not parse it.
+To start the island from the saved preference, read it in `initState` behind `kIsWeb` with `KeyValueStorage` from `jaspr_falstore` (not re-exported by this barrel; list it at the same `ref:` as `jaspr_falkit`, or list `jaspr_falconx`, which already has it): `ThemeMode.values.asNameMap()[KeyValueStorage.instance.load(themeStorageKey)] ?? ThemeMode.system`. The stored value is the bare name (`dark`), not the `toJson` map, so `ThemeMode.fromJson` does not parse it.
 
 ## Gotchas
 
@@ -78,6 +78,5 @@ To start the island from the saved preference, read it in `initState` behind `kI
 - This package sets no theme class on the server; only the boot script adds it in the browser. Keep the boot script in `<head>`, not the body, so the class is in place before the first paint.
 - With a custom `storageKey`, read the preference with that same key; `themeStorageKey` is only the default.
 - A `script-src` Content-Security-Policy must allow the inline boot script, for example by its hash. The hash changes when the parameters change.
-- Listing `jaspr_falstore` beside `jaspr_falkit` (which depends on it) as git dependencies fails `dart pub get` at a tag `ref:`, because the sibling `path: ../` dependencies resolve to the commit hash. Use the tag's full 40-character commit hash as `ref:` for every listed `jaspr_fal*` package; the "When you list more than one package" section of the `jaspr-falconx` README explains how to read it. An app that lists `jaspr_falconx` already has `jaspr_falstore`.
 - Code that reaches the browser (`@client` islands and anything they import) never imports `dart:io`, `package:jaspr/server.dart`, or `jaspr_falserver`. Server code may use `dart:io`.
 - Write constructors with the type name (`const Foo(...)`, `Foo._()`), never `new(...)`: consuming apps run jaspr_builder 0.23.5, which rejects primary constructors.

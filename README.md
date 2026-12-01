@@ -38,19 +38,7 @@ dart pub get
 
 ### When you list more than one package
 
-Inside this repository, packages name their siblings with `path: ../<package>`. Pub resolves those paths at the commit your `ref:` points to, not at the tag name. What you write as `ref:` therefore depends on what you list:
-
-- One package, or `jaspr_falconx` alone: the release tag is enough.
-- Several packages where none depends on another one you list, such as `jaspr_falconx` with `jaspr_falserver`: the tag works.
-- Several packages where one depends on another one you list, such as `jaspr_falconnect` with `jaspr_falmodel`: a tag fails version solving. Use the tag's full 40-character commit hash as `ref:` for every listed package. A short hash fails too.
-
-Read the hash with:
-
-```sh
-git ls-remote --tags https://github.com/Nextzy/jaspr-falconx 'refs/tags/<version>' 'refs/tags/<version>^{}'
-```
-
-For an annotated tag this prints two lines. Take the hash on the `^{}` line; the other line is the tag object, which fails. A lightweight tag prints one line, and that hash is the commit.
+Each package depends on its siblings as git dependencies on this repository at its own release tag, so any set of packages resolves at one tag, such as `jaspr_falconnect` with `jaspr_falmodel`. Write the same `ref:` and the same `url` spelling for every `jaspr_fal*` package you list, across every pubspec of a workspace. Pub treats a `.git` suffix, an SSH URL, or another ref as a different source.
 
 ## Agent skills
 
