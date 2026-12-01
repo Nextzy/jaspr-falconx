@@ -26,7 +26,7 @@ dependencies:
   jaspr_falconx:                     # or one package from the table
     git:
       url: https://github.com/Nextzy/jaspr-falconx
-      ref: <version>                 # a release tag, such as the latest from `git ls-remote --tags`
+      ref: 5.0.0                     # a release tag, such as the latest from `git ls-remote --tags`
       path: jaspr_falconx            # the package name: jaspr_faltool, jaspr_falserver, ...
 environment:
   sdk: ">=3.13.0 <4.0.0"            # not below the constraint in jaspr_falconx/pubspec.yaml
