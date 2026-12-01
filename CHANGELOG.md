@@ -32,6 +32,10 @@
 - `assetMiddleware` answers 404 with `no-store` for every `_v/<id>/` path whose extension is not `js`, `mjs`, `css`, `map`, `wasm`, an image extension, or a font extension. Before, only a path with no extension got the 404, so a `.json` or `.txt` file under `_v/` is no longer served; link it from an unversioned path.
 
 - `validInternalCmsUrl`, and so the URL `resolveServerCmsBaseUrl` returns and passes to its probe, is now the form `Uri` prints: lowercase scheme and host, upper-case percent escapes (`%2f` becomes `%2F`), decoded unreserved escapes (`%7e` becomes `~`), and no default port (`:80` on `http`, `:443` on `https`). A URL that was already in that form comes back unchanged.
+- `Monitoring.init` no longer reads or writes `localStorage`. It uses a random device id held in memory for the page, so each page load reports a new id until the app calls the new `Monitoring.grantStorageConsent()`, which adopts the stored `monitoring_device_id` or stores the current id. Call it on every page load once your consent tool says yes; `Monitoring.revokeStorageConsent()` deletes the stored id and switches to a new one. A 4.x id already in `localStorage` is not removed before consent, since that would need storage access; a grant adopts it and a revoke deletes it.
+- `Monitoring.getDeviceId()` is removed; read `Monitoring.userDeviceId`, which no longer throws before `init`.
+- Sentry events lose the query and fragment of every URL before they are sent, including the page URL Sentry attaches and the request URL inside a `DioException` message. An app that reads them in Sentry must carry the data elsewhere. A URL without a scheme in free text is not scrubbed. An object in `extra`, message params, breadcrumb data, or your own `contexts` reaches Sentry as its scrubbed `toString()`, the text Sentry already sent for it.
+- `browser_name` reports Chromium Edge (`Edg/`, `EdgA/`, `EdgiOS/`) as Edge, and Chrome (`CriOS/`) and Firefox (`FxiOS/`) on iOS as Chrome and Firefox; before, they came back as Chrome and Safari. A dashboard that segments by `browser_name` shows a shift from Chrome and Safari to Edge, Chrome, and Firefox.
 
 ### Security
 
@@ -39,12 +43,18 @@
 - A page request with an `authorization` header, or a cookie named in the new `CacheHeaderPolicy.sessionCookieNames`, now gets `private, no-store` instead of `public, max-age=0, s-maxage=<htmlEdgeTtl>`. Versioned assets, images, and fonts keep their policy, and a `cache-control` your handler set still wins. `sessionCookieNames` is empty by default: list your session cookie, or its per-visitor pages stay edge-cacheable.
 - `resolveServerCmsBaseUrl` no longer writes the `user:password@` of the internal CMS URL to its log line, in its encoded or decoded form. Before, a probe error that named the URL put the password in the log.
 - `assetMiddleware` answers `no-store` to a `_v/` request whose response says `text/html`, so a dynamic route that answers an asset-looking path cannot be cached as `immutable`.
+- Sentry events no longer carry URL query strings or fragments, which often hold tokens, emails, or reset links. A default `beforeSend` cuts them from the request URL, breadcrumb `url`, `from`, and `to`, the feedback URL, and every `http`, `https`, `ws`, or `wss` URL in exception values, messages, breadcrumb messages and data, `transaction`, tags, fingerprint, `extra`, and `contexts`, then runs the new `SentryAnalyticOption.beforeSend`.
+- `jaspr_falmonitor` stores no identifier in `localStorage` before the app grants storage consent.
 
 ### Changed
 
 - `jaspr_falserver` exports `versionedContextKey`, the key `assetMiddleware` sets in the context of a request it rewrote from `_v/`. A dynamic handler can check it and refuse the request.
 - `FalUsecase.requiredResultData` rethrows a `NetworkException` as a `NetworkException`, so `statusCode`, `response`, and `requestOptions` survive; before, it came back as a plain `CommonException` that kept only the type.
 - The `jaspr_falconnect` skill notes that an app which adds `auth` with `copyWith` must also set `baseUrl` or `auth.allowedHosts`.
+
+### Fixed
+
+- `Monitoring.init` starts Sentry and Umami in a browser that blocks site data. Before, the `localStorage` read threw before any handler started, so error tracking stayed off for that user; now storage errors are logged and the in-memory device id is kept.
 
 ## 4.6.1
 

@@ -1,4 +1,5 @@
 import 'package:jaspr_falmonitor/lib.dart';
+import 'package:jaspr_falmonitor/src/sentry/url_scrubber.dart';
 import 'package:sentry/sentry.dart';
 
 class SentryHandler extends MonitorHandler<SentryAnalyticOption> {
@@ -15,7 +16,14 @@ class SentryHandler extends MonitorHandler<SentryAnalyticOption> {
           ..dsn = option.dns
           // Adds request headers and IP for users, for more info visit:
           // https://docs.sentry.io/platforms/dart/data-management/data-collected/
-          ..sendDefaultPii = option.sendDefaultPii;
+          ..sendDefaultPii = option.sendDefaultPii
+          ..beforeSend = (event, hint) {
+            final scrubbed = scrubEvent(event);
+            final appBeforeSend = option.beforeSend;
+            return appBeforeSend == null
+                ? scrubbed
+                : appBeforeSend(scrubbed, hint);
+          };
       });
     }
   }
