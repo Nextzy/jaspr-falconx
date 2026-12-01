@@ -11,11 +11,20 @@ resolution: workspace
 dependencies:
   jaspr: ^0.23.5
   jaspr_falmodel:
-    path: ../jaspr_falmodel
+    git:
+      url: https://github.com/Nextzy/jaspr-falconx
+      ref: 4.6.0
+      path: jaspr_falmodel
   jaspr_falstore:
-    path: ../jaspr_falstore
+    git:
+      url: https://github.com/Nextzy/jaspr-falconx
+      ref: 4.6.0
+      path: jaspr_falstore
   jaspr_faltool:
-    path: ../jaspr_faltool
+    git:
+      url: https://github.com/Nextzy/jaspr-falconx
+      ref: 4.6.0
+      path: jaspr_faltool
   jaspr_router: ^0.9.0
   universal_web: ^1.1.1+2
 

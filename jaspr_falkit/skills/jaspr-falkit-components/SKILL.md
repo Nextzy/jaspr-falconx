@@ -48,7 +48,6 @@ Everything here renders on the server. The one browser API is `setThemePreferenc
 - `someSchema.toSchemaDataType()` returns `SchemaDataType<Schema>`, which does not compile where a parameter expects `SchemaDataType<OrganizationSchema>`. Write `SchemaDataType(schema: someSchema)`. On strings and maps, `toSchemaDataType()` infers the type and is fine.
 - `PageHead` treats the first path segment as a language code only when it is exactly two characters (`/en/...`). A path such as `/zh-TW/...` gets no language swap in its alternates.
 - Code that reaches the browser (`@client` islands and anything they import) never imports `dart:io`, `package:jaspr/server.dart`, or `jaspr_falserver`. Server code may use `dart:io`.
-- Listing `jaspr_falstore` (for `KeyValueStorage`) beside `jaspr_falkit`, which depends on it, as git dependencies fails `dart pub get` at a tag `ref:`. Use the tag's full 40-character commit hash as `ref:` for every listed `jaspr_fal*` package; see the "When you list more than one package" section of the `jaspr-falconx` README. An app that lists `jaspr_falconx` already has `jaspr_falstore`.
 - Write constructors with the type name (`const Foo(...)`, `Foo._()`), never `new(...)`: consuming apps run jaspr_builder 0.23.5, which rejects primary constructors.
 
 ## Out of scope

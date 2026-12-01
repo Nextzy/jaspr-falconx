@@ -18,9 +18,15 @@ dependencies:
       ref: 2.5.1
   freezed_annotation: ^3.1.0
   jaspr_falmodel:
-    path: ../jaspr_falmodel
+    git:
+      url: https://github.com/Nextzy/jaspr-falconx
+      ref: 4.6.0
+      path: jaspr_falmodel
   jaspr_faltool:
-    path: ../jaspr_faltool
+    git:
+      url: https://github.com/Nextzy/jaspr-falconx
+      ref: 4.6.0
+      path: jaspr_faltool
   pretty_dio_logger: ^1.4.0
 
 dev_dependencies:

@@ -47,7 +47,6 @@ import 'package:jaspr_falconx/jaspr_falconx.dart';
 - In a server file that imports `package:jaspr/server.dart` beside the umbrella, `Response` is both shelf's and dio's (`ambiguous_import`); hide the one you do not use. Beside the umbrella, `HttpResponse` is Retrofit's and shadows `dart:io`'s without a diagnostic. See `references/setup.md`.
 - The `jaspr_faltool` barrel, and so the umbrella, hides fpdart's `Unit` and `option` and numeral's `NumeralNumExtension`; jaspr's CSS `Unit`, `<option>` element, and `.percent` win.
 - `Log` from `jaspr_faltool` prints nothing in a release build. Use `logServerError` and `logServerInfo` for lines a production server must keep.
-- A `ref:` tag fails version solving when one package you list depends on another you list (for example `jaspr_falconnect` with `jaspr_falmodel`); then every listed package needs the tag's full commit hash. See `references/setup.md`.
 - Code that reaches the browser (`@client` islands and anything they import) never imports `dart:io`, `package:jaspr/server.dart`, or `jaspr_falserver`. Server code may use `dart:io`.
 - Write constructors with the type name (`const Foo(...)`, `Foo._()`), never `new(...)`: consuming apps run jaspr_builder 0.23.5, which rejects primary constructors.
 

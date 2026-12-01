@@ -11,17 +11,35 @@ resolution: workspace
 dependencies:
   jaspr: ^0.23.5
   jaspr_falconnect:
-    path: ../jaspr_falconnect
+    git:
+      url: https://github.com/Nextzy/jaspr-falconx
+      ref: 4.6.0
+      path: jaspr_falconnect
   jaspr_falkit:
-    path: ../jaspr_falkit
+    git:
+      url: https://github.com/Nextzy/jaspr-falconx
+      ref: 4.6.0
+      path: jaspr_falkit
   jaspr_falmodel:
-    path: ../jaspr_falmodel
+    git:
+      url: https://github.com/Nextzy/jaspr-falconx
+      ref: 4.6.0
+      path: jaspr_falmodel
   jaspr_falmonitor:
-    path: ../jaspr_falmonitor
+    git:
+      url: https://github.com/Nextzy/jaspr-falconx
+      ref: 4.6.0
+      path: jaspr_falmonitor
   jaspr_falstore:
-    path: ../jaspr_falstore
+    git:
+      url: https://github.com/Nextzy/jaspr-falconx
+      ref: 4.6.0
+      path: jaspr_falstore
   jaspr_faltool:
-    path: ../jaspr_faltool
+    git:
+      url: https://github.com/Nextzy/jaspr-falconx
+      ref: 4.6.0
+      path: jaspr_faltool
   jaspr_router: ^0.9.0
   universal_web: ^1.1.1+2
 
@@ -30,3 +48,4 @@ dev_dependencies:
   jaspr_test: ^0.23.5
   test: ^1.33.0
   very_good_analysis: ^11.0.0
+  yaml: ^3.1.4

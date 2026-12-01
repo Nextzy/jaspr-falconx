@@ -52,7 +52,6 @@ It also sets `contentType` to JSON. Every other `HttpClientConfig` field keeps i
 - The logger is added only when `debugLogging ?? kDebugMode` is true, so release builds (`kReleaseMode`) never construct it. Pass `debugLogging: false` to keep it off in debug runs too.
 - The logger prints the request line and errors, with no headers or bodies. It prints to the browser console in an island and to stdout on the server.
 - The logger is the last item of the returned config's `interceptors`, so `copyWith(interceptors: ...)` drops it. Pass your interceptors to `jasprHttpClientConfig` instead.
-- Listing `jaspr_falmodel` beside `jaspr_falconnect` (which depends on it) as git dependencies fails `dart pub get` at a tag `ref:`, because the sibling `path: ../` dependencies resolve to the commit hash. Use the tag's full 40-character commit hash as `ref:` for every listed `jaspr_fal*` package; the "When you list more than one package" section of the `jaspr-falconx` README explains how to read it.
 - These APIs return `Result`, never fpdart's `Either`.
 - A fetcher reports a failed `Result` as a stream error carrying the exception, then closes; it never emits a fail state. Always pass `onError` to `listen`. See `references/repository.md`.
 - Code that reaches the browser (`@client` islands and anything they import) never imports `dart:io`, `package:jaspr/server.dart`, or `jaspr_falserver`. Server code may use `dart:io`.
