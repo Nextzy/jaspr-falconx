@@ -15,9 +15,10 @@ Map<dynamic, dynamic> _pubspec(String path) =>
     loadYaml(File(path).readAsStringSync()) as Map<dynamic, dynamic>;
 
 /// The workspace members; each folder is named after its package.
-final List<String> _packages = (_pubspec('../pubspec.yaml')['workspace'] as List<dynamic>)
-    .cast<String>()
-    .toList();
+final List<String> _packages =
+    (_pubspec('../pubspec.yaml')['workspace'] as List<dynamic>)
+        .cast<String>()
+        .toList();
 
 Map<dynamic, dynamic> _dependencies(String package) =>
     (_pubspec('../$package/pubspec.yaml')['dependencies']
