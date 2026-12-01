@@ -9,7 +9,9 @@ import 'package:jaspr_falmodel/jaspr_falmodel.dart';
 /// `cache-control: no-store` on the response so an error page is never
 /// cached, then renders [errorBuilder]. `ServerData` sets no status code;
 /// the error builder picks one. A [load] that throws counts as a failed
-/// load with a [SystemErrorType.unexpected] exception.
+/// load; the exception keeps the thrown object and its type comes from
+/// `toException()`, with no `userMessage`. A thrown `DioException` becomes
+/// the `NetworkException` that `toException()` builds, with its `statusCode`.
 class ServerData<T> extends StatelessComponent {
   /// Creates a server-side data loader.
   const ServerData({
@@ -69,20 +71,15 @@ class ServerData<T> extends StatelessComponent {
       return await load();
     } on CommonException catch (e) {
       return Result.failure(e);
-    } on Exception catch (e, st) {
-      return Result.failure(
-        CommonException(
-          type: SystemErrorType.unexpected,
-          originalException: e,
-          stackTrace: st,
-        ),
-      );
     } on Object catch (e, st) {
+      final cause = e.toException(stackTrace: st);
+      if (cause is NetworkException) return Result.failure(cause);
       return Result.failure(
         CommonException(
-          type: SystemErrorType.unexpected,
-          developerMessage: '$e',
-          stackTrace: st,
+          type: cause.type,
+          developerMessage: cause.developerMessage,
+          originalException: cause.originalException,
+          stackTrace: cause.stackTrace,
         ),
       );
     }

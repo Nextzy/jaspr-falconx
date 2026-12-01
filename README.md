@@ -24,7 +24,7 @@ dependencies:
   jaspr_falconx:                     # or one package from the list above
     git:
       url: https://github.com/Nextzy/jaspr-falconx
-      ref: <version>                 # the release tag you want
+      ref: 5.0.0                     # the release tag you want
       path: jaspr_falconx            # jaspr_faltool, jaspr_falserver, ...
 environment:
   sdk: ">=3.13.0 <4.0.0"

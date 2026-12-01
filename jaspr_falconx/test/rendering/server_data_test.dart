@@ -14,6 +14,12 @@ class _CapturedOutput extends Fake implements Stdout {
   void writeln([Object? object = '']) => lines.add('$object');
 }
 
+// A non-empty body keeps the empty-body form out of the test; `{}` trips
+// `empty_container_bodies`.
+class _Thing {
+  final label = 'thing';
+}
+
 void main() {
   testServer('renders builder on success', (tester) async {
     tester.pumpComponent(
@@ -56,6 +62,73 @@ void main() {
     final r = await tester.request('/');
     expect(r.body, contains('err'));
     expect(r.headers['cache-control'], 'no-store');
+  });
+
+  testServer('keeps a thrown non-Exception object on the error', (
+    tester,
+  ) async {
+    final thrown = _Thing();
+    CommonException? seen;
+    tester.pumpComponent(
+      ServerData<String>(
+        // The test needs a thrown object that is neither Exception nor Error.
+        // ignore: only_throw_errors
+        load: () async => throw thrown,
+        builder: (_, d) => const Component.text('data'),
+        errorBuilder: (_, e) {
+          seen = e;
+          return const Component.text('err');
+        },
+      ),
+    );
+    await tester.request('/');
+    expect(seen?.originalException, same(thrown));
+    expect(seen?.type, SystemErrorType.unknown);
+    expect(seen?.stackTrace, isNotNull);
+    expect(seen?.userMessage, isNull);
+  });
+
+  testServer('keeps the type of a thrown FormatException', (tester) async {
+    CommonException? seen;
+    tester.pumpComponent(
+      ServerData<String>(
+        load: () async => throw const FormatException('bad'),
+        builder: (_, d) => const Component.text('data'),
+        errorBuilder: (_, e) {
+          seen = e;
+          return const Component.text('err');
+        },
+      ),
+    );
+    await tester.request('/');
+    expect(seen?.type, InputErrorType.invalidFormat);
+    expect(seen?.userMessage, isNull);
+    expect(seen?.originalException, isA<FormatException>());
+  });
+
+  testServer('keeps the NetworkException of a thrown DioException', (
+    tester,
+  ) async {
+    final options = RequestOptions(path: '/post');
+    CommonException? seen;
+    tester.pumpComponent(
+      ServerData<String>(
+        load: () async => throw DioException.badResponse(
+          statusCode: 404,
+          requestOptions: options,
+          response: Response<dynamic>(requestOptions: options, statusCode: 404),
+        ),
+        builder: (_, d) => const Component.text('data'),
+        errorBuilder: (_, e) {
+          seen = e;
+          return const Component.text('err');
+        },
+      ),
+    );
+    await tester.request('/');
+    expect(seen, isA<NetworkException>());
+    expect((seen! as NetworkException).statusCode, 404);
+    expect(pageErrorStatus(seen!), 404);
   });
 
   testServer('passes a thrown CommonException to errorBuilder unchanged', (

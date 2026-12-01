@@ -7,8 +7,8 @@ import 'package:jaspr_falkit/components/seo/schema/schema_data_type.dart';
 /// Replaces `<`, `>`, and `&` with `\uXXXX` escapes, so a string value cannot
 /// close the tag or open a comment. `jsonDecode` returns the original value.
 ///
-/// A [DateTime] becomes its ISO 8601 string, any other [Iterable] a list, and a
-/// [SchemaDataType] or [SchemaListDataType] its `value`; an object with a
+/// A [DateTime] becomes its UTC ISO 8601 string, any other [Iterable] a list,
+/// and a [SchemaDataType] or [SchemaListDataType] its `value`; an object with a
 /// `toJson` method keeps encoding as `jsonEncode` does.
 String encodeScriptJson(Object? value) =>
     jsonEncode(value, toEncodable: _toEncodable).replaceAllMapped(
@@ -18,7 +18,7 @@ String encodeScriptJson(Object? value) =>
     );
 
 Object? _toEncodable(Object? object) => switch (object) {
-  DateTime() => object.toIso8601String(),
+  DateTime() => object.toUtc().toIso8601String(),
   SchemaDataType() => object.value,
   SchemaListDataType() => switch (object.value) {
     final Iterable<Object?> list => list.toList(),

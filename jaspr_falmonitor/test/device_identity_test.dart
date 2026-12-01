@@ -26,6 +26,34 @@ void main() {
       expect(attributes['screen_width'], 390);
       expect(attributes['screen_height'], 844);
     });
+
+    test('F3 browser_name names Chromium Edge and iOS browsers', () {
+      const cases = {
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+                '(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 '
+                'Edg/131.0.0.0':
+            'Edge',
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 17_7 like Mac OS X) '
+                'AppleWebKit/605.1.15 (KHTML, like Gecko) '
+                'CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1':
+            'Chrome',
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 17_7 like Mac OS X) '
+                'AppleWebKit/605.1.15 (KHTML, like Gecko) FxiOS/133.0 '
+                'Mobile/15E148 Safari/605.1.15':
+            'Firefox',
+      };
+
+      for (final MapEntry(key: userAgent, value: browser) in cases.entries) {
+        final attributes = deviceAttributes(
+          userAgent: userAgent,
+          language: 'th',
+          screenWidth: 1,
+          screenHeight: 1,
+        );
+
+        expect(attributes['browser_name'], browser, reason: userAgent);
+      }
+    });
   });
 
   group('generateDeviceId', () {

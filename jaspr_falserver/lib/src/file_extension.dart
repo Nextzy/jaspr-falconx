@@ -6,3 +6,13 @@ String fileExtensionOf(String path) {
   final dot = name.lastIndexOf('.');
   return dot <= 0 ? '' : name.substring(dot + 1).toLowerCase();
 }
+
+/// Image extensions `CacheHeaderPolicy` caches by `imageTtl`, and the
+/// versioned-asset allowlist accepts.
+const imageExtensions = {
+  'avif', 'webp', 'svg', 'png', 'jpg', 'jpeg', 'gif', 'ico', //
+};
+
+/// Font extensions `CacheHeaderPolicy` caches by `fontTtl`, and the
+/// versioned-asset allowlist accepts.
+const fontExtensions = {'woff2', 'woff', 'ttf', 'otf'};

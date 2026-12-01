@@ -14,11 +14,12 @@ The package is server-only: it imports `package:jaspr/server.dart` and `dart:io`
 | Need | Use | Ref |
 |---|---|---|
 | Serve `/_v/<buildId>/<file>` and set `Cache-Control` | `assetMiddleware(buildId:, policy:)` | `references/assets.md` |
+| Make a dynamic handler inside `assetMiddleware` refuse a request it rewrote from `_v/` | `request.context.containsKey(versionedContextKey)` | `references/assets.md` |
 | Move Jaspr's client script and stylesheet under the build version | `versionedServerOptions(base, buildId)` | `references/assets.md` |
 | Version a link you write in the head | `versionedPath(path, buildId)`; `splitVersion`, `kVersionPrefix` | `references/assets.md` |
-| Change the cache lifetimes | `CacheHeaderPolicy(htmlEdgeTtl:, imageTtl:, fontTtl:)` | `references/assets.md` |
+| Change the cache lifetimes, or list the session cookies whose pages must stay private | `CacheHeaderPolicy(htmlEdgeTtl:, imageTtl:, fontTtl:, sessionCookieNames:)` | `references/assets.md` |
 | `Referrer-Policy`, `Permissions-Policy`, `Content-Security-Policy` | `securityHeadersMiddleware(...)` and the `default*` constants | `references/headers.md` |
-| `/sitemap.xml` | `sitemapMiddleware(load, path:)`, `SitemapUrl`, `renderSitemap` | `references/sitemap.md` |
+| `/sitemap.xml` | `sitemapMiddleware(load, path:, cacheFor:)`, `SitemapUrl`, `renderSitemap` | `references/sitemap.md` |
 | Use a private CMS URL only when it answers | `resolveServerCmsBaseUrl`, `validInternalCmsUrl`, `pingOk` | below |
 
 ## Wiring
@@ -64,8 +65,8 @@ Future<String> cmsBaseUrl(String? internalUrl) => resolveServerCmsBaseUrl(
 
 | Function | Behavior |
 |---|---|
-| `resolveServerCmsBaseUrl({required publicUrl, internalUrl, required probe, log})` | returns the internal URL only when `probe` returns `true`; returns `publicUrl` when `internalUrl` is unset or invalid (`probe` not called) or when `probe` returns `false` or throws, and then passes `log` one line with the reason (none for an unset URL) |
-| `validInternalCmsUrl(value)` | trims and removes one trailing `/`; returns `null` unless the value is an absolute `http` or `https` URL with a host |
+| `resolveServerCmsBaseUrl({required publicUrl, internalUrl, required probe, log})` | returns the internal URL only when `probe` returns `true`; returns `publicUrl` when `internalUrl` is unset or invalid (`probe` not called) or when `probe` returns `false` or throws, and then passes `log` one line with the reason (none for an unset URL); the line never holds the URL's `user:password@`, encoded or decoded |
+| `validInternalCmsUrl(value)` | trims, normalizes through `Uri` (lowercase scheme and host, upper-case percent escapes, no default port `:80` or `:443`), and removes one trailing `/`; returns `null` unless the value is an absolute `http` or `https` URL with a host |
 | `pingOk(baseUrl, {path = '/server/ping', timeout = 2 s})` | `true` on a 200 within `timeout` in total; throws `StateError('HTTP <code>')` on another status, and throws on a network error or timeout |
 
 Call `resolveServerCmsBaseUrl` once at startup, so a dead private network falls back to the public URL instead of failing every page.
@@ -80,6 +81,8 @@ Call `resolveServerCmsBaseUrl` once at startup, so a dead private network falls 
 - Server-only throughout: the barrel brings in `package:jaspr/server.dart` (for `ServerOptions`) and `dart:io` (the sitemap's `stderr` line and `pingOk`'s `HttpClient`), which the browser build cannot compile.
 - Code that reaches the browser (`@client` islands and anything they import) never imports `dart:io`, `package:jaspr/server.dart`, or `jaspr_falserver`. Server code may use `dart:io`.
 - `versionedServerOptions` copies the four `ServerOptions` fields of jaspr 0.23 (`clientId`, `clients`, `stylesId`, `styles`) one by one. When a newer jaspr adds a field, the copy drops it until this package adds it.
+- A page request with `Authorization`, or a cookie named in `CacheHeaderPolicy.sessionCookieNames`, gets `private, no-store`. The set is empty by default, so an app with a session cookie lists it, or its per-visitor pages stay edge-cacheable.
+- A `_v/<id>/` URL is served only for a script, stylesheet, source map, wasm, image, or font extension; every other path under `_v/`, `.html`, `.htm`, and `.xml` page routes included, is a 404 with `no-store`. A `text/html` response to a `_v/` request gets `no-store` too.
 - Every middleware here keeps a header the inner handler already set: `assetMiddleware` keeps `cache-control`, and `securityHeadersMiddleware` keeps each of its three headers.
 - Write constructors with the type name (`const Foo(...)`, `Foo._()`), never `new(...)`: consuming apps run jaspr_builder 0.23.5, which rejects primary constructors.
 

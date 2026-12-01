@@ -67,11 +67,17 @@ class BlogSchema extends Schema {
            'name': ?name,
            'description': ?description,
            'url': ?url,
-           if (publisher != null) 'publisher': publisher.value,
+           if (publisher != null)
+             'publisher': _entity(
+               publisher,
+               type: publisherType ?? 'Organization',
+               logo: publisherLogo,
+             ),
            'inLanguage': ?inLanguage,
            if (blogPost != null && blogPost.isNotEmpty)
              'blogPost': blogPost.map((blog) => blog.schemaData).toList(),
-           if (author != null) 'author': author.value,
+           if (author != null)
+             'author': _entity(author, type: authorType ?? 'Person'),
            'dateCreated': ?dateCreated,
            'dateModified': ?dateModified,
            if (keywords != null && keywords.isNotEmpty)
@@ -169,12 +175,24 @@ class BlogSchema extends Schema {
   final String? name;
   final String? description;
   final String? url;
+
+  /// A plain-string value becomes a [publisherType] object named by it; any
+  /// other value is written as given, so it carries its own type and logo.
   final SchemaDataType<OrganizationSchema>? publisher;
+
+  /// schema.org type of a plain-string [publisher]; `Organization` when null.
   final String? publisherType;
+
+  /// Logo URL written as an `ImageObject` for a plain-string [publisher].
   final String? publisherLogo;
   final String? inLanguage;
   final List<BlogPostingSchema>? blogPost;
+
+  /// A plain-string value becomes an [authorType] object named by it; any
+  /// other value is written as given.
   final SchemaDataType<PersonSchema>? author;
+
+  /// schema.org type of a plain-string [author]; `Person` when null.
   final String? authorType;
   final DateTime? dateCreated;
   final DateTime? dateModified;
@@ -272,6 +290,23 @@ class BlogSchema extends Schema {
       'datePublished': ?datePublished,
     };
   }
+}
+
+/// Writes a plain-string [value] as a [type] object, else [value] as given.
+///
+/// Reads [value] in the order of [SchemaDataType.value]: schema, string, map.
+Object? _entity(
+  SchemaDataType<Schema> value, {
+  required String type,
+  String? logo,
+}) {
+  final resolved = value.value;
+  if (resolved is! String) return resolved;
+  return {
+    '@type': type,
+    'name': resolved,
+    if (logo.isNotNullOrBlank) 'logo': {'@type': 'ImageObject', 'url': logo},
+  };
 }
 
 // Backward compatibility alias

@@ -1,4 +1,5 @@
 import 'package:jaspr/jaspr.dart';
+import 'package:jaspr_falstore/lib.dart';
 import 'package:universal_web/web.dart' as web;
 
 /// A singleton class that provides key-value storage functionality for web
@@ -9,7 +10,8 @@ import 'package:universal_web/web.dart' as web;
 /// client side.
 ///
 /// Note: This storage is only available in web environments (when kIsWeb is
-/// true).
+/// true). A browser that blocks site data throws on any `localStorage` access;
+/// each method logs that and gives its no-storage result instead.
 class KeyValueStorage {
   const KeyValueStorage._singleton();
 
@@ -18,14 +20,19 @@ class KeyValueStorage {
   /// Saves a value with the specified key to localStorage.
   ///
   /// Returns true if the save was successful, false otherwise.
-  /// Returns false if data is null or if not running in a web
-  /// environment.
+  /// Returns false if data is null, if not running in a web environment, or if
+  /// the browser blocks storage or its quota is full.
   bool save(String key, {required String? data}) {
     if (kIsWeb) {
       // Use on client only
       if (data == null) return false;
-      web.window.localStorage.setItem(key, data);
-      return true;
+      try {
+        web.window.localStorage.setItem(key, data);
+        return true;
+      } on Object catch (error, stackTrace) {
+        _logStorageError(error, stackTrace);
+        return false;
+      }
     } else {
       return false;
     }
@@ -33,12 +40,17 @@ class KeyValueStorage {
 
   /// Loads a value from localStorage for the specified key.
   ///
-  /// Returns null if the key doesn't exist or if not running in a web
-  /// environment.
+  /// Returns null if the key doesn't exist, if not running in a web
+  /// environment, or if the browser blocks storage.
   String? load(String key) {
     if (kIsWeb) {
       // Use on client only
-      return web.window.localStorage.getItem(key);
+      try {
+        return web.window.localStorage.getItem(key);
+      } on Object catch (error, stackTrace) {
+        _logStorageError(error, stackTrace);
+        return null;
+      }
     }
 
     return null;
@@ -46,8 +58,8 @@ class KeyValueStorage {
 
   /// Loads a value from localStorage with a fallback default value.
   ///
-  /// If the key doesn't exist or the environment is not web,
-  /// returns the provided defaultData.
+  /// If the key doesn't exist, the environment is not web, or the browser
+  /// blocks storage, returns the provided defaultData.
   String loadSafe(String key, {required String defaultData}) {
     if (kIsWeb) {
       // Use on client only
@@ -61,7 +73,11 @@ class KeyValueStorage {
   void delete({required String key}) {
     if (kIsWeb) {
       // Use on client only
-      web.window.localStorage.removeItem(key);
+      try {
+        web.window.localStorage.removeItem(key);
+      } on Object catch (error, stackTrace) {
+        _logStorageError(error, stackTrace);
+      }
     }
   }
 
@@ -69,7 +85,17 @@ class KeyValueStorage {
   void deleteAll() {
     if (kIsWeb) {
       // Use on client only
-      web.window.localStorage.clear();
+      try {
+        web.window.localStorage.clear();
+      } on Object catch (error, stackTrace) {
+        _logStorageError(error, stackTrace);
+      }
     }
   }
+
+  void _logStorageError(Object error, StackTrace stackTrace) => Log.w(
+    'localStorage is unavailable',
+    error: error,
+    stackTrace: stackTrace,
+  );
 }

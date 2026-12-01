@@ -50,8 +50,8 @@ bool _isMissingRecord(CommonException error) {
 /// Returns the status the CMS answered with, or null for a non-CMS failure.
 int? _cmsStatus(CommonException error) {
   if (error is NetworkException) return error.statusCode;
-  // `requiredResultData` rethrows a plain `CommonException` that keeps only
-  // the type, so read the status from the type too.
+  // A `CommonException` that is not a `NetworkException` carries the status
+  // only in its type, so read the status from the type too.
   final type = error.type;
   return type is NetworkErrorType ? type.statusCode : null;
 }

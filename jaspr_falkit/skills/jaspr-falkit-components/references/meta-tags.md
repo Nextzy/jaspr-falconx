@@ -27,9 +27,9 @@ Every parameter is optional unless the table says otherwise. A `String?` that is
 | `title`, `description`, `url`, `imageUrl`, `locale`, `video` | `null` | `og:title`, `og:description`, `og:url`, `og:image`, `og:locale`, `og:video` |
 | `siteName` | `null`, falls back to `title` | `og:site_name` |
 | `imageAlt` | `null`, falls back to `description` | `og:image:alt` |
-| `imageWidth`, `imageHeight` | `'1200'`, `'630'` | `og:image:width`, `og:image:height`, always |
+| `imageWidth`, `imageHeight` | `null`, written as `'1200'` and `'630'` | `og:image:width`, `og:image:height`, always |
 
-`ArticleOpenGraphMeta` takes `author`, `section`, `tags` (`List<String>`, one `article:tag` each), `publishedTime`, and `modifiedTime` (`DateTime`, written with `toIso8601String()`).
+`ArticleOpenGraphMeta` takes `author`, `section`, `tags` (`List<String>`, one `article:tag` each), `publishedTime`, and `modifiedTime` (`DateTime`, written as UTC with `toUtc().toIso8601String()`, so a local time gets a `Z`).
 
 `OgType` values and the string each writes: `website`, `article`, `book`, `profile`, `videoMovie` (`video.movie`), `videoEpisode` (`video.episode`), `videoTvShow` (`video.tv_show`), `videoOther` (`video.other`), `musicSong` (`music.song`), `musicAlbum` (`music.album`), `musicPlaylist` (`music.playlist`), `musicRadioStation` (`music.radio_station`), `business` (`business.business`), `place`, `product`, `restaurant`, `fitnessCourse` (`fitness.course`). The string is the enum's `name` field, so `OgType.videoMovie.name` is `video.movie`. `OgType.fromJson` returns `website` for an unknown string.
 
@@ -37,12 +37,12 @@ Every parameter is optional unless the table says otherwise. A `String?` that is
 
 | Component | Parameters (defaults) | Always emits |
 |---|---|---|
-| `TwitterMeta` | `card` (`'summary_large_image'`), `site`, `creator`, `title`, `description`, `image`, `imageAlt` | `twitter:card`, with no `content` when `card` is `null` |
+| `TwitterMeta` | `card` (`null`), `site`, `creator`, `title`, `description`, `image`, `imageAlt` | `twitter:card`: `card`, else `summary_large_image` when `image` is set, else `summary` |
 | `AppleMeta` | `title`, `capable`, `fullscreen`, `iconUrl`, `color`, `appleIcon`, `pwaScript` (URL of an iOS splash library, default `null`) | `apple-mobile-web-app-status-bar-style` `default`, `apple-mobile-web-app-capable`, `mobile-web-app-capable`, `apple-touch-fullscreen` (`capable` and `fullscreen` default to `yes`), and, only when `pwaScript` is set, an inline script |
 | `MicrosoftMeta` | `msValidate` (`null`), `tileColor`, `tileImageUrl` | `msvalidate.01`, only when `msValidate` is not blank |
 | `PinterestMeta` | `pinterestRichPin`, `author` | `pinterest-rich-pin` (`true` when `null`); `author` writes `article:author` |
 
-`AppleMeta` adds `<link rel="apple-touch-icon">` from `appleIcon ?? iconUrl`. Its inline script waits for `window.load`, checks for iOS, then loads `pwaScript` and calls `iosPWASplash(icon, color ?? '#FFFFFF')`. With no icon it passes `null`. With `pwaScript` unset or blank it renders no script and loads nothing. Values go into the script as JSON string literals, so a quote or `</script>` in them cannot break out.
+`AppleMeta` adds `<link rel="apple-touch-icon">` from `appleIcon`, or from `iconUrl` when `appleIcon` is `null` or blank. Its inline script waits for `window.load`, checks for iOS, then loads `pwaScript` and calls `iosPWASplash(icon, color ?? '#FFFFFF')`. With no icon it passes `null`. With `pwaScript` unset or blank it renders no script and loads nothing. Values go into the script as JSON string literals, so a quote or `</script>` in them cannot break out.
 
 ## `AlternateLanguageMeta`
 
@@ -54,10 +54,10 @@ Each renders a bare `<meta>` or `<link>`; place it inside `Document.head`.
 
 | Component | Parameters (defaults) | `id` |
 |---|---|---|
-| `Meta` | `id`, `name`, `property`, `content`, `unique` (`false`) | with `unique: true`, a 5-character hash of `id`, `name`, and `property` |
+| `Meta` | `id`, `name`, `property`, `content`, `unique` (`false`) | with `unique: true`, `meta-name-<name>` and `-property-<property>` for each one set, then `-<id>` when `id` is set; the same on every render, and a `name` and a `property` with the same text keep separate ids |
 | `LinkHeader` | `href` (required), `id`, `rel`, `type`, `as`, `attributes`, `events`, `unique` (`true`) | with `unique: true`, a hash of `id`, `href`, `rel`, `type`, `as`, and `attributes`; the singleton links (`canonical`, `manifest`, `image_src`, `apple-touch-icon`, the favicons, and the `hreflang` alternates, one per locale) use a fixed `id`, so a deeper head replaces them |
 
-jaspr's `Document.head` lets a deeper or later head replace an element with the same `id`, a `<meta>` with the same `name`, and any `<title>`. The hashed `id` extends that to `property` metas such as `og:title`.
+jaspr's `Document.head` lets a deeper or later head replace an element with the same `id`, a `<meta>` with the same `name`, and any `<title>`. The `unique` `id` extends that to `property` metas such as `og:title`.
 
 ```dart
 class PlainHead extends StatelessComponent {

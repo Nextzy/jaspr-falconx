@@ -19,6 +19,23 @@ void main() {
       expect(pickLocale('en;q=0.1,th;q=0', s, fallback: 'en'), 'en');
       expect(pickLocale('th;q=0', s, fallback: 'en'), 'en');
     });
+    test('F1 invalid qvalues are refused', () {
+      for (final q in ['NaN', 'Infinity', '1.5', '0.1234', '5', '-0.5']) {
+        expect(
+          pickLocale('en;q=0.1, th;q=$q', s, fallback: 'en'),
+          'en',
+          reason: 'q=$q must rank as 0',
+        );
+      }
+    });
+    test('F1 valid qvalues keep their rank', () {
+      expect(pickLocale('en;q=0.5, th;q=0.501', s, fallback: 'en'), 'th');
+      expect(pickLocale('en;q=0.5, th;q=1.000', s, fallback: 'en'), 'th');
+      expect(pickLocale('en;q=0.5, th;q=1', s, fallback: 'en'), 'th');
+      expect(pickLocale('en;q=0.4, th;q=0.5', s, fallback: 'en'), 'th');
+      expect(pickLocale('en;q=0.4, th;q=1.', s, fallback: 'en'), 'th');
+      expect(pickLocale('en;q=0.5, th;q=0.', s, fallback: 'en'), 'en');
+    });
   });
 
   group('localeFromPath', () {
@@ -31,6 +48,12 @@ void main() {
       expect(localeFromPath('/en/profile?view=contact', s), 'en');
       expect(localeFromPath('/en#top', s), 'en');
       expect(localeFromPath('?th', s), isNull);
+    });
+    test('P2 cuts at the first of ? and #', () {
+      expect(localeFromPath('/en/a#x?y', s), 'en');
+      expect(localeFromPath('/en/a?y#x', s), 'en');
+      expect(localeFromPath('#th/en', s), isNull);
+      expect(localeFromPath('/th#?', s), 'th');
     });
     test('returns null otherwise', () {
       expect(localeFromPath('/policies/x', s), isNull);

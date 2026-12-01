@@ -56,9 +56,9 @@ class BlogPostingSchema extends Schema {
            'articleBody': ?articleBody,
            'url': ?url,
            if (datePublished != null)
-             'datePublished': datePublished.toIso8601String(),
+             'datePublished': datePublished.toUtc().toIso8601String(),
            if (dateModified != null)
-             'dateModified': dateModified.toIso8601String(),
+             'dateModified': dateModified.toUtc().toIso8601String(),
            if (author != null) 'author': author.value,
            if (publisher != null) 'publisher': publisher.value,
            if (image != null) 'image': image.value,

@@ -60,8 +60,8 @@ void main() {
       );
     });
 
-    // requiredResultData rethrows a plain CommonException that keeps only
-    // the type of the network exception.
+    // A CommonException that is not a NetworkException carries the status
+    // only in its type.
     test('reads the status from a copied exception type', () {
       expect(
         pageErrorStatus(

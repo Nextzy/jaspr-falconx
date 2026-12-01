@@ -3,7 +3,7 @@ import 'package:jaspr_falkit/lib.dart';
 class TwitterMeta extends StatelessComponent {
   const TwitterMeta({
     // *** Required *** //
-    this.card = 'summary_large_image',
+    this.card,
     // *** Recommend *** //
     this.site,
     this.creator,
@@ -13,6 +13,7 @@ class TwitterMeta extends StatelessComponent {
     this.imageAlt,
   }) : super();
 
+  /// Card type; `summary_large_image` when [image] is set, else `summary`.
   final String? card;
   final String? site;
   final String? creator;
@@ -24,7 +25,13 @@ class TwitterMeta extends StatelessComponent {
   @override
   Component build(BuildContext context) => Document.head(
     children: [
-      Meta(name: 'twitter:card', content: card, unique: true),
+      Meta(
+        name: 'twitter:card',
+        content:
+            card ??
+            (image.isNotNullOrBlank ? 'summary_large_image' : 'summary'),
+        unique: true,
+      ),
       if (site.isNotNullOrBlank)
         Meta(name: 'twitter:site', content: site, unique: true),
       if (creator.isNotNullOrBlank)

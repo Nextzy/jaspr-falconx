@@ -123,7 +123,7 @@ Required parameters only; `@type` is in brackets when the class name does not sa
 | `ImageSchema` [`ImageObject`] | `url` | `basic` (`url`); `thumbnail` (`url`; 150 by 150); `photo` (`url`, `name`); `hero` (`url`, `name`; `representativeOfPage` defaults to `true`) | `toMap` (`url`), `createExifData` |
 | `PlaceSchema` | none | `basic` (`name`), `businessLocation`, `eventVenue` (`name`, `address`) | `toMap`, `createGeoCoordinates` (`latitude`, `longitude`), `createOpeningHoursSpecification` (`hours`) |
 | `PostalAddressSchema` | none | `usAddress` (`streetAddress`, `addressLocality`, `addressRegion`, `postalCode`; country `US`), `international` (`streetAddress`, `addressLocality`, `addressCountry`), `simple` (`streetAddress`, `city`, `country`), `european` (`streetAddress`, `city`, `postalCode`, `country`) | `toMap`, `formatAddress`, `getCountryCode(String)` |
-| `ContactPointSchema` | none | `sales`, `customerService`, `technicalSupport`, `billing`, `reservations`, `emergency` (`telephone`) | `toMap`, `createOpeningHours` (`dayOfWeek`, `opens`, `closes`), `create24x7Hours`, `createBusinessHours`, `createContactPointList`; constants `tollFree`, `hearingImpairedSupported`, `weekdays`, `weekend`, `allDays` |
+| `ContactPointSchema` | none | `sales`, `customerService`, `technicalSupport`, `billing`, `reservations`, `emergency` (`telephone`; optional `contactOption` and `hoursAvailable`, both `SchemaDataType<Schema>?`) | `toMap`, `createOpeningHours` (`dayOfWeek`, `opens`, `closes`), `create24x7Hours`, `createBusinessHours`, `createContactPointList`; constants `tollFree`, `hearingImpairedSupported`, `weekdays`, `weekend`, `allDays` |
 | `SoftwareApplicationSchema` | `name` | `mobileApp`, `desktopApp` (`name`, `operatingSystem`) | `createOffer` (`price`, `priceCurrency`), `createAggregateRating` (`ratingValue`, `ratingCount`), `createReview` (`reviewBody`, `author`, `ratingValue`) |
 | `WebApplicationSchema` | none | `saas` (`name`, `url`; category `BusinessApplication`), `pwa` (`name`, `url`) | none |
 
@@ -133,6 +133,10 @@ Older aliases still compile and mean the same class: `WebSiteSchemaData`, `Websi
 
 ## Gotchas
 
+- `BlogSchema` writes a plain-string `publisher` or `author` as an object: `{'@type': publisherType ?? 'Organization', 'name': ..., 'logo': ImageObject}` (the logo from `publisherLogo`) and `{'@type': authorType ?? 'Person', 'name': ...}`. A map or schema value is written as given, and `publisherType`, `publisherLogo`, and `authorType` do not touch it.
+- A `DateTime` in a schema (`BlogPostingSchema`, `BlogSchema`) is written in UTC, so a local time carries a `Z`; pass `DateTime.utc` to keep the instant you meant.
+- `ArticleSchema.scholarlyArticle` takes `isPartOf` as `Map<String, dynamic>?`; a URL string no longer compiles. Write `{'@type': 'Periodical', 'url': ...}`.
+- `ContactPointSchema.emergency` states no `contactOption` or `hoursAvailable` unless you pass them; `ContactPointSchema.create24x7Hours()` builds a valid 24/7 specification.
 - `ArticleSchema`'s factories all write `@type: Article`. For `NewsArticle` or `TechArticle`, use the main constructor with `additionalProperties: {'@type': 'NewsArticle'}`.
 - Some helper maps carry no `@type`: `SoftwareApplicationSchema.createOffer`, `createAggregateRating`, and `createReview`, `OrganizationSchema.createAddress`, and `PersonSchemaHelper.createOrganization` and `createPersonReference`. Add the `@type` yourself when schema.org needs it.
 - `PersonSchema.createAlumniOf` accepts `degree`, `startDate`, and `endDate` but writes only `name` and `url`.

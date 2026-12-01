@@ -181,7 +181,7 @@ class ArticleSchema extends Schema {
     List<String>? keywords,
     dynamic citation,
     String? genre,
-    dynamic isPartOf,
+    Map<String, dynamic>? isPartOf,
   }) {
     return ArticleSchema(
       headline: headline,
@@ -194,7 +194,7 @@ class ArticleSchema extends Schema {
       keywords: keywords,
       citation: citation,
       genre: genre ?? 'Academic',
-      isPartOf: isPartOf is Map<String, dynamic> ? isPartOf : null,
+      isPartOf: isPartOf,
     );
   }
 

@@ -13,11 +13,11 @@ Answers "does jaspr_falstore already provide this?" and "how do I call it?" here
 
 | Need | Use | In the browser | On the server |
 |---|---|---|---|
-| Store a string | `bool save(String key, {required String? data})` | writes and returns `true`; `data: null` returns `false` and writes nothing | returns `false` |
-| Read a string | `String? load(String key)` | the value, or `null` when the key is missing | returns `null` |
-| Read with a fallback | `String loadSafe(String key, {required String defaultData})` | the value, or `defaultData` when the key is missing | returns `defaultData` |
-| Remove one key | `void delete({required String key})` | removes it | does nothing |
-| Remove every key | `void deleteAll()` | clears all of the origin's localStorage | does nothing |
+| Store a string | `bool save(String key, {required String? data})` | writes and returns `true`; `data: null`, blocked storage, or a full quota returns `false` and writes nothing | returns `false` |
+| Read a string | `String? load(String key)` | the value, or `null` when the key is missing or storage is blocked | returns `null` |
+| Read with a fallback | `String loadSafe(String key, {required String defaultData})` | the value, or `defaultData` when the key is missing or storage is blocked | returns `defaultData` |
+| Remove one key | `void delete({required String key})` | removes it; does nothing when storage is blocked | does nothing |
+| Remove every key | `void deleteAll()` | clears all of the origin's localStorage; does nothing when storage is blocked | does nothing |
 
 ```dart
 const String lastTabKey = 'last_tab';
@@ -46,7 +46,7 @@ Values are strings only. Store a structured value as JSON with `jsonEncode` and 
 - `save(key, data: null)` keeps the old value; call `delete(key: key)` to remove it.
 - `deleteAll` clears the whole origin's localStorage, including keys other code wrote. Prefer `delete` per key.
 - localStorage is plain text that any script on the origin can read, so never store tokens, passwords, or other secrets in it.
-- `save` does not catch errors from `localStorage.setItem`, which throws when the storage quota is full.
+- A browser that blocks site data makes every `localStorage` call throw, and a full quota makes `setItem` throw. `KeyValueStorage` catches both and logs them with `Log.w`: `load` returns `null`, `loadSafe` returns `defaultData`, `save` returns `false`, and `delete` and `deleteAll` do nothing. A `false` from `save` therefore means the value was not stored.
 - Code that reaches the browser (`@client` islands and anything they import) never imports `dart:io`, `package:jaspr/server.dart`, or `jaspr_falserver`. Server code may use `dart:io`.
 - Write constructors with the type name (`const Foo(...)`, `Foo._()`), never `new(...)`: consuming apps run jaspr_builder 0.23.5, which rejects primary constructors.
 

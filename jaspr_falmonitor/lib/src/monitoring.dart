@@ -1,27 +1,74 @@
-import 'dart:async';
-import 'dart:math';
-
+import 'package:jaspr_falmonitor/lib.dart';
+import 'package:jaspr_falmonitor/src/device_id_store.dart';
 import 'package:jaspr_falmonitor/src/device_identity.dart';
-import 'package:jaspr_falmonitor/src/src.dart';
 import 'package:universal_web/web.dart' as web;
 
 class Monitoring {
   const Monitoring._();
 
-  static String? _userDeviceId; //
-  static String get userDeviceId => _userDeviceId!; //
+  static const _deviceIdStore = DeviceIdStore();
+
+  static String? _userDeviceId;
+
+  /// Returns the device id: random per page until storage consent is granted.
+  static String get userDeviceId =>
+      _userDeviceId ??= generateDeviceId(Random.secure());
 
   static Map<String, Object>? _deviceInfo; //
   static Map<String, Object> get deviceInfo => _deviceInfo!; //
+
+  static bool _hasStorageConsent = false;
+  static bool _isInitialized = false;
+
+  /// Forgets the device id, consent, and `init` state of this page.
+  @visibleForTesting
+  static void reset() {
+    _userDeviceId = null;
+    _deviceInfo = null;
+    _hasStorageConsent = false;
+    _isInitialized = false;
+  }
 
   static FutureOr<void> init<PRELOAD>({
     SentryAnalyticOption? sentry,
     UmamiAnalyticOption? umami,
   }) async {
-    _userDeviceId = await getDeviceId();
-    _deviceInfo = await _getDeviceInfo();
     await _initial(sentry: sentry, umami: umami);
+    _deviceInfo = await _getDeviceInfo();
+    _isInitialized = true;
+    if (_hasStorageConsent) _adoptStoredDeviceId();
     await _setupUserIdentifier(userId: userDeviceId, attributes: deviceInfo);
+  }
+
+  /// Keeps the device id in `localStorage` from now on, for this page.
+  ///
+  /// Call it on every page load once the user consents; before `init`, it
+  /// applies when `init` runs. Adopts a stored id or stores the current one.
+  static Future<void> grantStorageConsent() async {
+    _hasStorageConsent = true;
+    if (!_isInitialized) return;
+    final previousId = userDeviceId;
+    _adoptStoredDeviceId();
+    if (userDeviceId == previousId) return;
+    await _setupUserIdentifier(userId: userDeviceId, attributes: deviceInfo);
+  }
+
+  /// Deletes the stored device id and switches to a new in-memory one.
+  static Future<void> revokeStorageConsent() async {
+    _hasStorageConsent = false;
+    _deviceIdStore.delete();
+    _userDeviceId = generateDeviceId(Random.secure());
+    if (!_isInitialized) return;
+    await _setupUserIdentifier(userId: userDeviceId, attributes: deviceInfo);
+  }
+
+  static void _adoptStoredDeviceId() {
+    final storedId = _deviceIdStore.read();
+    if (storedId != null && isDeviceId(storedId)) {
+      _userDeviceId = storedId;
+      return;
+    }
+    _deviceIdStore.write(userDeviceId);
   }
 
   static Future<void> _initial({
@@ -115,17 +162,5 @@ class Monitoring {
     }
 
     return _deviceInfo = deviceData;
-  }
-
-  static Future<String> getDeviceId() async {
-    const storageKey = 'monitoring_device_id';
-    final storage = web.window.localStorage;
-
-    final deviceId = storage.getItem(storageKey);
-    if (deviceId != null && isDeviceId(deviceId)) return deviceId;
-
-    final newDeviceId = generateDeviceId(Random.secure());
-    storage.setItem(storageKey, newDeviceId);
-    return newDeviceId;
   }
 }

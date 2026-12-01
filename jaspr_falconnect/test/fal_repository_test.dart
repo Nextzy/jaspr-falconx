@@ -64,11 +64,38 @@ void main() {
       expect(result.exception, same(original));
     });
 
-    test('wraps any other thrown object as unexpected', () async {
-      final result = await repo.runDataCatching<int>(
-        () async => throw StateError('boom'),
-      );
-      expect(result.exception.type, SystemErrorType.unexpected);
+    group('wraps any other thrown object by toException type', () {
+      final cases = <(String, Never Function(), Object)>[
+        (
+          'FormatException',
+          () => throw const FormatException('x'),
+          InputErrorType.invalidFormat,
+        ),
+        ('StateError', () => throw StateError('boom'), SystemErrorType.system),
+        ('Exception', () => throw Exception('x'), SystemErrorType.unknown),
+        ('Error', () => throw AssertionError('x'), SystemErrorType.unexpected),
+      ];
+      for (final (name, thrower, expected) in cases) {
+        test(
+          '$name keeps the layer class and leaves userMessage null',
+          () async {
+            final result = await repo.runDataCatching<int>(
+              () async => thrower(),
+            );
+            final e = result.exception;
+            expect(e, isA<DataLayerException>());
+            expect(e.type, expected);
+            expect(e.userMessage, isNull);
+          },
+        );
+      }
+    });
+
+    test('keeps the thrown object and its stack', () async {
+      final error = StateError('boom');
+      final result = await repo.runDataCatching<int>(() async => throw error);
+      expect(result.exception.originalException, same(error));
+      expect(result.exception.stackTrace, isNotNull);
       expect(result.exception.developerMessage, contains('boom'));
     });
   });

@@ -2,6 +2,7 @@ import 'dart:math';
 
 const _deviceIdByteCount = 16;
 final _deviceIdPattern = RegExp(r'^[0-9a-f]{32}$');
+const _edgeTokens = ['edg/', 'edga/', 'edgios/', 'edge/'];
 
 /// Returns the only device attributes monitoring sends to its handlers.
 Map<String, Object> deviceAttributes({
@@ -19,12 +20,12 @@ Map<String, Object> deviceAttributes({
 
 String _browserName(String userAgent) {
   final ua = userAgent.toLowerCase();
-  if (ua.contains('firefox')) return 'Firefox';
+  if (ua.contains('firefox') || ua.contains('fxios')) return 'Firefox';
   if (ua.contains('samsungbrowser')) return 'Samsung Internet';
-  if (ua.contains('opera') || ua.contains('opr')) return 'Opera';
+  if (ua.contains('opr/') || ua.contains('opera')) return 'Opera';
+  if (_edgeTokens.any(ua.contains)) return 'Edge';
   if (ua.contains('trident')) return 'Internet Explorer';
-  if (ua.contains('edge')) return 'Edge';
-  if (ua.contains('chrome')) return 'Chrome';
+  if (ua.contains('chrome') || ua.contains('crios')) return 'Chrome';
   if (ua.contains('safari')) return 'Safari';
   return 'Unknown';
 }

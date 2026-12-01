@@ -13,6 +13,7 @@ import 'package:jaspr_falserver/src/file_extension.dart';
 /// | `_v/<other id>/...` | `no-store` |
 /// | image extension | `public, max-age=<imageTtl>` |
 /// | font extension | `public, max-age=<fontTtl>` |
+/// | anything else (HTML), request has credentials | `private, no-store` |
 /// | anything else (HTML) | `public, max-age=0, s-maxage=<htmlEdgeTtl>` |
 class CacheHeaderPolicy {
   /// Creates a policy. The defaults give HTML one day at the edge, images one
@@ -21,6 +22,7 @@ class CacheHeaderPolicy {
     this.htmlEdgeTtl = const Duration(days: 1),
     this.imageTtl = const Duration(days: 1),
     this.fontTtl = const Duration(days: 30),
+    this.sessionCookieNames = const {},
   });
 
   /// How long a shared cache (the CDN edge) keeps HTML and other unversioned
@@ -33,24 +35,30 @@ class CacheHeaderPolicy {
   /// How long a browser keeps an unversioned font.
   final Duration fontTtl;
 
+  /// Names of the cookies that identify a visitor session.
+  ///
+  /// A page request carrying one of them is per visitor, so its HTML response
+  /// is `private, no-store`. Empty by default: an app that keeps a session
+  /// cookie must list it, or its per-visitor pages stay edge-cacheable.
+  final Set<String> sessionCookieNames;
+
   static const _immutable = 'public, max-age=31536000, immutable';
   static const _noStore = 'no-store';
-
-  static const _imageExtensions = {
-    'avif', 'webp', 'svg', 'png', 'jpg', 'jpeg', 'gif', 'ico', //
-  };
-  static const _fontExtensions = {'woff2', 'woff', 'ttf', 'otf'};
+  static const _private = 'private, no-store';
 
   /// Returns the header to set, or null when [existing] must stay.
   ///
   /// [path] is the original request path, version prefix included. [method]
   /// is the request method. [hasSetCookie] tells whether the response sets a
   /// cookie; such a response is per visitor and never public.
+  /// [hasCredentials] tells whether the request carried `authorization` or a
+  /// session cookie; only the HTML row reads it.
   String? headerFor({
     required String path,
     required String method,
     required int statusCode,
     required bool hasSetCookie,
+    required bool hasCredentials,
     required String? existing,
     required String? buildId,
   }) {
@@ -70,12 +78,13 @@ class CacheHeaderPolicy {
     }
 
     final extension = fileExtensionOf(path);
-    if (_imageExtensions.contains(extension)) {
+    if (imageExtensions.contains(extension)) {
       return 'public, max-age=${imageTtl.inSeconds}';
     }
-    if (_fontExtensions.contains(extension)) {
+    if (fontExtensions.contains(extension)) {
       return 'public, max-age=${fontTtl.inSeconds}';
     }
+    if (hasCredentials) return _private;
     return 'public, max-age=0, s-maxage=${htmlEdgeTtl.inSeconds}';
   }
 }

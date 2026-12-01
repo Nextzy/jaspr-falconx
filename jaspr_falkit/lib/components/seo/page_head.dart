@@ -39,6 +39,9 @@ class PageHead extends StatelessComponent {
   final String languageCode;
 
   /// Language codes that get an `hreflang` alternate link.
+  ///
+  /// The first path segment counts as a language code only when it is one of
+  /// these.
   final List<String> supportedLanguageCodes;
 
   /// Origin without trailing slash, for example `https://nonthawit.com`.
@@ -59,7 +62,10 @@ class PageHead extends StatelessComponent {
   /// this is null or returns null.
   final String? Function(String segment)? breadcrumbName;
 
-  /// Language whose URL `x-default` points at. Null keeps the current page.
+  /// Language whose URL `x-default` points at.
+  ///
+  /// Null takes the first of [supportedLanguageCodes], so every page of one
+  /// cluster names the same `x-default` URL.
   final String? defaultLanguageCode;
 
   @override
@@ -77,49 +83,76 @@ class PageHead extends StatelessComponent {
     ]);
   }
 
-  List<AlternateLanguageTag> _alternateLanguageUrls(String full) => [
-    for (final code in supportedLanguageCodes)
+  List<AlternateLanguageTag> _alternateLanguageUrls(String full) {
+    final defaultCode =
+        defaultLanguageCode ?? supportedLanguageCodes.firstOrNull;
+    return [
+      for (final code in supportedLanguageCodes)
+        AlternateLanguageTag(
+          locale: code,
+          url: _replaceFirstPathSegment(full, locale: code),
+        ),
       AlternateLanguageTag(
-        locale: code,
-        url: _replaceFirstPathSegment(full, locale: code),
+        locale: 'x-default',
+        url: defaultCode == null
+            ? full
+            : _replaceFirstPathSegment(full, locale: defaultCode),
       ),
-    AlternateLanguageTag(
-      locale: 'x-default',
-      url: defaultLanguageCode == null
-          ? full
-          : _replaceFirstPathSegment(full, locale: defaultLanguageCode!),
-    ),
-  ];
-
-  String _replaceFirstPathSegment(String url, {required String locale}) {
-    final uri = Uri.parse(url);
-    final segments = uri.pathSegments.toList();
-    if (segments.isNotEmpty && segments[0].length == 2) {
-      segments[0] = locale;
-    }
-    return uri.replace(pathSegments: segments).toString();
+    ];
   }
 
+  bool _isLanguageCode(String segment) =>
+      supportedLanguageCodes.contains(segment);
+
+  /// Swaps the language segment on the encoded path, so a malformed escape in
+  /// any segment passes through unchanged.
+  String _replaceFirstPathSegment(String url, {required String locale}) {
+    final uri = Uri.parse(url);
+    final segments = uri.path.split('/');
+    if (segments.length > 1 && _isLanguageCode(_decodeSegment(segments[1]))) {
+      segments[1] = locale;
+    }
+    return uri.replace(path: segments.join('/')).toString();
+  }
+
+  /// Decodes [segment], or keeps it raw when it holds a malformed escape.
+  String _decodeSegment(String segment) {
+    try {
+      return Uri.decodeComponent(segment);
+    } on FormatException {
+      return segment;
+    }
+  }
+
+  /// Builds crumbs from the encoded path so the last one equals the page URL.
   List<BreadcrumbItem> _breadcrumbs() {
-    final segments = Uri.parse(path).pathSegments
-        .where((seg) => seg.isNotEmpty)
-        .toList();
+    final encodedPath = Uri.parse(path).path;
+    final segments = encodedPath.split('/').where((seg) => seg.isNotEmpty);
     if (segments.isEmpty) {
       return [];
     }
 
-    final pathSegments = segments[0].length == 2
+    final pageSegments = _isLanguageCode(_decodeSegment(segments.first))
         ? segments.skip(1).toList()
-        : segments;
+        : segments.toList();
+    final lastIndex = pageSegments.length - 1;
 
     return [
       BreadcrumbItem(name: rootBreadcrumbName, url: '$siteUrl/$languageCode'),
-      for (var i = 0; i < pathSegments.length; i++)
+      for (var i = 0; i <= lastIndex; i++)
         BreadcrumbItem(
-          name: breadcrumbName?.call(pathSegments[i]) ?? pathSegments[i],
-          url:
-              '$siteUrl/${[languageCode, ...pathSegments.take(i + 1)].join('/')}',
+          name: _crumbName(_decodeSegment(pageSegments[i])),
+          url: _crumbUrl(
+            pageSegments.take(i + 1),
+            trailingSlash: i == lastIndex && encodedPath.endsWith('/'),
+          ),
         ),
     ];
   }
+
+  String _crumbName(String segment) => breadcrumbName?.call(segment) ?? segment;
+
+  String _crumbUrl(Iterable<String> segments, {required bool trailingSlash}) =>
+      '$siteUrl/${[languageCode, ...segments].join('/')}'
+      '${trailingSlash ? '/' : ''}';
 }

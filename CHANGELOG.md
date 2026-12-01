@@ -1,5 +1,86 @@
 # Changelog
 
+## 5.0.0
+
+`jaspr_falconnect`, `jaspr_falmodel`, `jaspr_faltool`, and so `jaspr_falconx` move from `dart-falconx` 2.5.1 to 3.0.0.
+
+### Breaking
+
+- `dart-falconx` 3.0.0 changes what these packages re-export: the HTTP cache, `AuthConfig.allowedHosts`, the nullable `isUseToken`, the `Result` and stream helpers, the JSON-RPC `id` and `data` types, the `SocketClient` rewrite and `RequestSocketService` API, the removed `retryWithBackoff`, `guard`, `Future.delayed`, and `combineLatest`, and the date, number, and string extensions. Read its [3.0.0 changelog](https://github.com/Nextzy/dart-falconx/blob/3.0.0/CHANGELOG.md) before you upgrade; every item under its `Breaking` heading reaches an app through these barrels.
+- `FalRepository.runDataCatching`, `FalUsecase.runDomainCatching`, and `ServerData` take the `type` of a thrown object that is not a `CommonException` or a `DioException` from `toException(stackTrace:)` instead of `SystemErrorType.unexpected`. Each keeps its class (`DataLayerException`, `DomainLayerException`, and `CommonException`), the thrown object as `originalException`, and the stack trace, and leaves `userMessage` `null` so your `mapUserMessage` still translates it. A branch on `SystemErrorType.unexpected` now sees the types below:
+
+  | Thrown | `type` before | `type` now |
+  |---|---|---|
+  | `FormatException` | `SystemErrorType.unexpected` | `InputErrorType.invalidFormat` |
+  | `TypeError` or `NoSuchMethodError` | `SystemErrorType.unexpected` | `InputErrorType.type` |
+  | `RangeError` | `SystemErrorType.unexpected` | `InputErrorType.outOfRange` |
+  | `ArgumentError` | `SystemErrorType.unexpected` | `InputErrorType.argument` |
+  | `StateError` | `SystemErrorType.unexpected` | `SystemErrorType.system` |
+  | `TimeoutException` | `SystemErrorType.unexpected` | `TimeoutErrorType.timeout` |
+  | a plain `Exception` or a generic `IOException` | `SystemErrorType.unexpected` | `SystemErrorType.unknown` |
+  | a `dart:io` socket, TLS, HTTP, or file error | `SystemErrorType.unexpected` | the matching `ConnectivityErrorType` or `StorageErrorType` |
+  | `ConcurrentModificationError` | `SystemErrorType.unexpected` | `SystemErrorType.concurrency` |
+  | `OutOfMemoryError` or `StackOverflowError` | `SystemErrorType.unexpected` | `SystemErrorType.system` |
+  | `AsyncError` | `SystemErrorType.unexpected` | `AsyncErrorType.stream` |
+  | any other `Error`, such as `UnsupportedError` | `SystemErrorType.unexpected` | `SystemErrorType.unexpected` |
+  | any other object | `SystemErrorType.unexpected` | `SystemErrorType.unknown` |
+
+- A `DioException` that `FalRepository.runDataCatching` and `FalUsecase.runDomainCatching` catch now carries the stack trace of the catch, not the one Dio recorded.
+- `FalUsecase.runDomainCatching` now sets `developerMessage` to the text of the thrown object on the `DomainLayerException`; before it was `null`.
+- `ServerData` turns a thrown object into a `CommonException` that carries `developerMessage` and `originalException`; before, a thrown non-`Exception` object kept only its text and an `Exception` had no `developerMessage`. A thrown `DioException` becomes the `NetworkException` that `toException()` builds from it, so `statusCode` survives and `userMessage` holds the default message of that status.
+- `CacheHeaderPolicy.headerFor` takes a new required `hasCredentials` parameter. Pass `true` when the request carried `authorization` or one of `sessionCookieNames`; only the HTML row reads it. `assetMiddleware` already passes it.
+- `assetMiddleware` answers 404 with `no-store` for every `_v/<id>/` path whose extension is not `js`, `mjs`, `css`, `map`, `wasm`, an image extension, or a font extension. Before, only a path with no extension got the 404, so a `.json` or `.txt` file under `_v/` is no longer served; link it from an unversioned path.
+- A page request that carries an `authorization` header, or a cookie named in the new `CacheHeaderPolicy.sessionCookieNames`, gets `private, no-store` instead of `public, max-age=0, s-maxage=<htmlEdgeTtl>`, and a `_v/` request whose response says `text/html` gets `no-store`. List your session cookie in `sessionCookieNames`, which is empty by default; see Security.
+- `validInternalCmsUrl`, and so the URL `resolveServerCmsBaseUrl` returns and passes to its probe, is now the form `Uri` prints: lowercase scheme and host, upper-case percent escapes (`%2f` becomes `%2F`), decoded unreserved escapes (`%7e` becomes `~`), and no default port (`:80` on `http`, `:443` on `https`). A URL that was already in that form comes back unchanged.
+- `Monitoring.init` no longer reads or writes `localStorage`. It uses a random device id held in memory for the page, so each page load reports a new id until the app calls the new `Monitoring.grantStorageConsent()`, which adopts the stored `monitoring_device_id` or stores the current id. Call it on every page load once your consent tool says yes; `Monitoring.revokeStorageConsent()` deletes the stored id and switches to a new one. A 4.x id already in `localStorage` is not removed before consent, since that would need storage access; a grant adopts it and a revoke deletes it.
+- `Monitoring.getDeviceId()` is removed; read `Monitoring.userDeviceId`, which no longer throws before `init`.
+- Sentry events lose the query and fragment of every URL before they are sent, which often hold tokens, emails, or reset links. A default `beforeSend` cuts them from the request URL, breadcrumb `url`, `from`, and `to`, the feedback URL, the page URL Sentry attaches, the request URL inside a `DioException` message, and every `http`, `https`, `ws`, or `wss` URL in exception values, messages, breadcrumb messages and data, `transaction`, tags, fingerprint, `extra`, and `contexts`, then runs the new `SentryAnalyticOption.beforeSend`. An app that reads them in Sentry must carry the data elsewhere. A URL without a scheme in free text is not scrubbed. An object in `extra`, message params, breadcrumb data, or your own `contexts` reaches Sentry as its scrubbed `toString()`, the text Sentry already sent for it.
+- `browser_name` reports Chromium Edge (`Edg/`, `EdgA/`, `EdgiOS/`) as Edge, and Chrome (`CriOS/`) and Firefox (`FxiOS/`) on iOS as Chrome and Firefox; before, they came back as Chrome and Safari. A dashboard that segments by `browser_name` shows a shift from Chrome and Safari to Edge, Chrome, and Firefox.
+- `ResultStreamFetcher.fetch` cancels the subscription of an earlier `fetch` on the same fetcher, so the latest fetch wins. Before, the first `call` kept running after `close()`, and its end closed the fetcher before the second `call` could report. Code that relied on two `call` streams feeding one fetcher must merge them into one `call`.
+- `ResultStreamFetcher.isClose` is `true` from the moment `close()` starts, not once the controller is closed, and `fetch` on a fetcher whose `close()` has started throws `StateError('ResultStreamFetcher is closed')`. Code that polls `isClose` to wait for the close to finish must await `close()` instead.
+- `KeyValueStorage.save` returns `false` when the browser's storage quota is full; before, `setItem` threw the `QuotaExceededError` and a caller could catch it. Check the return value instead.
+- `DefaultOpenGraphMeta.imageWidth` and `imageHeight` are `String?` with no constructor default; the `1200` and `630` fallback moved into `build`. Before, any `openGraph:` passed to `SeoMetaTags` reset `og:image:width` and `og:image:height` to 1200 by 630 over the page and `SeoDefaults` sizes; now they keep those sizes. A `DefaultOpenGraphMeta` used alone still writes 1200 by 630.
+- `TwitterMeta.card` is `String?` with no default. `twitter:card` is the given card, else `summary_large_image` when `image` is set, else `summary`. Before, the default `summary_large_image` hid the `SeoDefaults.twitter` card whenever a page passed its own `twitter:`, and imageless pages claimed a large image; a card-less `TwitterMeta` also no longer writes an empty `twitter:card`.
+- `PageHead` takes the first path segment as a language code only when it is in `supportedLanguageCodes`. A path such as `/ai/tools` keeps its alternates and breadcrumbs as they are; before, the two-letter `ai` was swapped for each language and dropped from the breadcrumbs.
+- `PageHead` writes `x-default` as `defaultLanguageCode ?? supportedLanguageCodes.first`. Before, a null `defaultLanguageCode` pointed `x-default` at each page itself, so the pages of one `hreflang` cluster disagreed. Pass `defaultLanguageCode` to choose another language.
+- `PageHead` breadcrumb URLs keep the percent-escapes of `path` and a trailing slash on the last crumb, so when the path starts with `languageCode` the last crumb equals `PageSeoContext.url`. A path without a language segment still gets the `languageCode` prefix in its crumbs, as before. Before, they were decoded (`/en/a b`) and lost the slash. `breadcrumbName` still receives the decoded segment.
+- `SeoMetaTags` writes `og:locale` with an underscore (`th_TH`) and schema `inLanguage` with a hyphen (`th-TH`), whichever spelling `locale` holds.
+- `BlogPostingSchema.datePublished` and `dateModified`, `BlogSchema.dateCreated` and `dateModified`, `ArticleOpenGraphMeta.publishedTime` and `modifiedTime`, and any `DateTime` that `encodeScriptJson` writes are converted with `toUtc()`. A local time now ends in `Z`; before, it had no offset and a crawler read it in its own timezone. A `DateTime.utc` value is unchanged.
+- `BlogSchema` writes a plain-string `publisher` as `{"@type": publisherType ?? "Organization", "name": ..., "logo": ImageObject}` and a plain-string `author` as `{"@type": authorType ?? "Person", "name": ...}`. Before, it wrote the bare string and dropped `publisherType`, `publisherLogo`, and `authorType`. A map or schema value is written as given.
+- `ArticleSchema.scholarlyArticle` takes `isPartOf` as `Map<String, dynamic>?`; before, it was `dynamic` and any other value was dropped without an error. A URL string no longer compiles.
+- `ContactPointSchema.emergency` no longer writes `contactOption: TollFree` or `hoursAvailable: 24/7`. It takes an optional `contactOption` and `hoursAvailable`, both `SchemaDataType<Schema>?` like `customerService`; pass `ContactPointSchema.create24x7Hours().toSchemaDataType()` for round-the-clock hours.
+- `Meta(unique: true)` writes the id `meta-name-<name>` and `-property-<property>` for each one set, then `-<id>` when `id` is set, instead of a 5-character SHA-256 hash. The id is the same on every render, and the hash no longer runs for each of the 30 or so tags of a page. A selector that matched the old hashed id must use the new one.
+- `sitemapMiddleware` keeps the rendered sitemap for the new `cacheFor`, 10 minutes by default; before, every GET and HEAD called `load` and rendered the whole body, which stalled the server isolate for 0.2 to 0.8 s on a 50,000-URL sitemap. A page you publish can take up to `cacheFor` to show in `/sitemap.xml`, and a `load` you already cache yourself now stacks its lifetime on top. Pass `cacheFor: Duration.zero` to render again for every request that does not overlap a running load. Requests that arrive during a load share it, a failed load is not cached, and `HEAD` answers with the cached `content-length`.
+- `FalUsecase.requiredResultData` rethrows a `NetworkException` as a `NetworkException`, so `statusCode`, `response`, and `requestOptions` survive; before, it came back as a plain `CommonException` that kept only the type. A failed request now reaches an `on NetworkException` branch around a use case, which it skipped before, and an `is NetworkException` check on a caught `CommonException` is now true. An `on CommonException` branch still catches it, since `NetworkException` extends `CommonException`; a branch that tests `NetworkException` after `CommonException` in one `catch` chain never runs, so put it first.
+- `pickLocale` reads a q-value by the RFC 9110 grammar: `0` to `1` with at most three decimals. Before, `NaN`, `Infinity`, `5`, and other numbers that `double.tryParse` accepts ranked above a plain tag, so `th;q=NaN` beat `en`; now each ranks as 0 and the language is refused. A client that sent such a value and got that language now gets the next one.
+
+### Security
+
+- `assetMiddleware` no longer serves a page under `_v/<buildId>/` marked `immutable`. A path such as `_v/<id>/en/account/settings.html` or `_v/<id>/feed.xml`, which Jaspr renders as a page, reached the inner handler and got `public, max-age=31536000, immutable`, so a CDN could cache one visitor's page for a year. Now only an asset extension, listed under Breaking, is forwarded.
+- A page request with an `authorization` header, or a cookie named in the new `CacheHeaderPolicy.sessionCookieNames`, now gets `private, no-store` instead of `public, max-age=0, s-maxage=<htmlEdgeTtl>`. Versioned assets, images, and fonts keep their policy, and a `cache-control` your handler set still wins. `sessionCookieNames` is empty by default: list your session cookie, or its per-visitor pages stay edge-cacheable.
+- `resolveServerCmsBaseUrl` no longer writes the `user:password@` of the internal CMS URL to its log line, in its encoded or decoded form. Before, a probe error that named the URL put the password in the log.
+- `assetMiddleware` answers `no-store` to a `_v/` request whose response says `text/html`, so a dynamic route that answers an asset-looking path cannot be cached as `immutable`.
+- Sentry events no longer carry URL query strings or fragments, and `jaspr_falmonitor` stores no identifier in `localStorage` before the app grants storage consent; both are listed under Breaking.
+
+### Changed
+
+- `jaspr_falserver` exports `versionedContextKey`, the key `assetMiddleware` sets in the context of a request it rewrote from `_v/`. A dynamic handler can check it and refuse the request.
+- The `jaspr_falconnect` skill notes that an app which adds `auth` with `copyWith` must also set `baseUrl` or `auth.allowedHosts`.
+
+### Fixed
+
+- `SeoMetaTags` resolves the `apple-touch-icon` per level: the page's `apple` icon (`appleIcon`, else `iconUrl`), then the page's own `iconUrl`, then the `SeoDefaults.apple` icon the same way. Before, a site default `appleIcon` beat the page's own `iconUrl`.
+- `SeoMetaTags` passes `AppleMeta.appleIcon`, from the page and from `SeoDefaults.apple`, on to the `apple-touch-icon` link; before, it dropped the value and the link never appeared.
+- `PageHead` renders a path with a malformed percent-escape, such as `/en/%E0%B8`. Before, decoding a segment threw a `FormatException` and one bad URL failed the server render; now that segment stays as written in the alternates and breadcrumbs.
+- `AppleMeta` with a blank `appleIcon` falls back to `iconUrl` for the `apple-touch-icon` link and the splash script; before, it wrote a link with an empty `href`, which iOS resolves to the page itself.
+- `Monitoring.init` starts Sentry and Umami in a browser that blocks site data. Before, the `localStorage` read threw before any handler started, so error tracking stayed off for that user; now storage errors are logged and the in-memory device id is kept.
+- `KeyValueStorage` no longer throws in a browser that blocks site data: `load` returns `null`, `loadSafe` returns `defaultData`, `save` returns `false`, and `delete` and `deleteAll` do nothing. Each failure is logged with `Log.w`. Before, a `@client` island that read a preference in `initState` failed to build. `save` returning `false` for a full quota is listed under Breaking.
+- `ResultStreamFetcherList.fetchStream` and `fetchFuture` start a new fetch for a key right after `closeSync`, `closeAsync`, or a fetcher that closed itself on done or failure. Before, a fetcher read as open until its async close finished, so the call returned the closing stream and never listened to the new `call`.
+- `EmojiWrapper.wrapEmojis` keeps a flag such as 🇹🇭 and a multi-person or multi-part ZWJ sequence such as 👨‍👩‍👧 in one tag. Before, it wrapped each regional indicator, and each part after the first ZWJ, separately.
+- `ResultStreamFetcher.close()` completes on a fetcher whose `stream` nobody listened to. Before, `await fetcher.close()` waited for a first listener and never returned.
+- `requestHeader`, `setResponseStatus`, `setResponseHeader`, `markNotCacheable`, and `applyPageErrorStatus` act as in the browser outside a server render. Before, they threw a `TypeError` naming `ServerAppBinding` under `jaspr_test`'s `testComponents`; now `requestHeader` returns `null` and the others do nothing.
+- `localeFromPath` and `switchLocalePath` find the query or fragment with two string scans instead of a regular expression, so the cost no longer grows with the length of a path that has no query.
+
 ## 4.6.1
 
 ### Fixed
