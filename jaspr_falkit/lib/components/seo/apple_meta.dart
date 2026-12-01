@@ -22,6 +22,9 @@ class AppleMeta extends StatelessComponent {
   /// URL of an iOS splash library; the inline script loads it only when set.
   final String? pwaScript;
 
+  /// [appleIcon] unless it is null or blank, else [iconUrl].
+  String? get _icon => appleIcon.isNotNullOrBlank ? appleIcon : iconUrl;
+
   @override
   Component build(BuildContext context) => Document.head(
     children: [
@@ -47,16 +50,16 @@ class AppleMeta extends StatelessComponent {
         content: fullscreen ?? 'yes',
         unique: true,
       ),
-      if (appleIcon.isNotNullOrBlank || iconUrl.isNotNullOrBlank)
+      if (_icon.isNotNullOrBlank)
         LinkHeader(
           id: 'link-apple-touch-icon',
           unique: false,
           rel: 'apple-touch-icon',
-          href: appleIcon ?? iconUrl!,
+          href: _icon!,
         ),
       if (pwaScript.isNotNullOrBlank)
         script(
-          id: (appleIcon ?? iconUrl)?.hashSha256(length: 5),
+          id: _icon?.hashSha256(length: 5),
           // Load `pwaScript` only on iOS, after `window.load`, and call into it
           // from its `onload` so other platforms never download it.
           content:
@@ -73,7 +76,7 @@ window.addEventListener('load', function() {
     var s = document.createElement('script');
     s.src = ${encodeScriptJson(pwaScript)};
     s.onload = function() {
-      iosPWASplash(${encodeScriptJson(appleIcon ?? iconUrl)}, ${encodeScriptJson(color ?? '#FFFFFF')});
+      iosPWASplash(${encodeScriptJson(_icon)}, ${encodeScriptJson(color ?? '#FFFFFF')});
     };
     document.head.appendChild(s);
   }

@@ -144,6 +144,8 @@ class ContactPointSchema extends Schema {
     String? email,
     SchemaDataType<Schema>? areaServed,
     SchemaDataType<Schema>? availableLanguage,
+    SchemaDataType<Schema>? contactOption,
+    SchemaDataType<Schema>? hoursAvailable,
   }) {
     return ContactPointSchema(
       contactType: 'emergency',
@@ -151,8 +153,8 @@ class ContactPointSchema extends Schema {
       email: email,
       areaServed: areaServed,
       availableLanguage: availableLanguage,
-      contactOption: const SchemaDataType<Schema>(str: 'TollFree'),
-      hoursAvailable: const SchemaDataType<Schema>(str: '24/7'),
+      contactOption: contactOption,
+      hoursAvailable: hoursAvailable,
     );
   }
 

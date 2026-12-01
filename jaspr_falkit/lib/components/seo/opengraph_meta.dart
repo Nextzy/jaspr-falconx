@@ -12,8 +12,8 @@ class DefaultOpenGraphMeta extends StatelessComponent {
     this.siteName,
     this.locale,
     // *** Optional *** //
-    this.imageWidth = '1200',
-    this.imageHeight = '630',
+    this.imageWidth,
+    this.imageHeight,
     this.imageAlt,
     this.video,
   });
@@ -25,8 +25,12 @@ class DefaultOpenGraphMeta extends StatelessComponent {
   final String? description;
   final String? siteName;
   final String? locale;
-  final String imageWidth;
-  final String imageHeight;
+
+  /// Width of [imageUrl] in pixels; `1200` when null.
+  final String? imageWidth;
+
+  /// Height of [imageUrl] in pixels; `630` when null.
+  final String? imageHeight;
   final String? imageAlt;
   final String? video;
 
@@ -51,8 +55,16 @@ class DefaultOpenGraphMeta extends StatelessComponent {
         ),
       if (locale.isNotNullOrBlank)
         Meta(property: 'og:locale', content: locale, unique: true),
-      Meta(property: 'og:image:width', content: imageWidth, unique: true),
-      Meta(property: 'og:image:height', content: imageHeight, unique: true),
+      Meta(
+        property: 'og:image:width',
+        content: imageWidth ?? '1200',
+        unique: true,
+      ),
+      Meta(
+        property: 'og:image:height',
+        content: imageHeight ?? '630',
+        unique: true,
+      ),
       if ((imageAlt ?? description).isNotNullOrBlank)
         Meta(
           property: 'og:image:alt',
@@ -92,12 +104,12 @@ class ArticleOpenGraphMeta extends StatelessComponent {
       if (publishedTime != null)
         Meta(
           property: 'article:published_time',
-          content: publishedTime!.toIso8601String(),
+          content: publishedTime!.toUtc().toIso8601String(),
         ),
       if (modifiedTime != null)
         Meta(
           property: 'article:modified_time',
-          content: modifiedTime!.toIso8601String(),
+          content: modifiedTime!.toUtc().toIso8601String(),
         ),
     ],
   );

@@ -192,14 +192,7 @@ class SeoMetaTags extends StatelessComponent {
     final isArticle =
         type == OgType.article || openGraph?.type == OgType.article;
 
-    // Default Twitter card to summary_large_image when an image is present
-    // — otherwise Twitter falls back to a tiny preview even though we ship
-    // a 1200x630 image.
     final twitterImage = twitter?.image ?? resolvedImageUrl;
-    final resolvedTwitterCard =
-        twitter?.card ??
-        defaultTwitter?.card ??
-        (twitterImage != null ? 'summary_large_image' : null);
 
     return Document.head(
       children: [
@@ -225,7 +218,7 @@ class SeoMetaTags extends StatelessComponent {
           description: openGraph?.description ?? description,
           // og:site_name should be the brand, NOT the page title.
           siteName: openGraph?.siteName ?? resolvedSiteName,
-          locale: openGraph?.locale ?? resolvedLocale,
+          locale: (openGraph?.locale ?? resolvedLocale)?.replaceAll('-', '_'),
           imageAlt: openGraph?.imageAlt ?? resolvedImageAlt,
           video: openGraph?.video ?? video,
           imageHeight: openGraph?.imageHeight ?? resolvedImageHeight,
@@ -241,7 +234,8 @@ class SeoMetaTags extends StatelessComponent {
           ),
         TwitterMeta(
           site: twitter?.site ?? defaultTwitter?.site,
-          card: resolvedTwitterCard,
+          // Null lets TwitterMeta pick the card from the image.
+          card: twitter?.card ?? defaultTwitter?.card,
           creator: twitter?.creator ?? defaultTwitter?.creator,
           title: twitter?.title ?? title,
           description: twitter?.description ?? description,
@@ -257,6 +251,7 @@ class SeoMetaTags extends StatelessComponent {
         AppleMeta(
           title: apple?.title ?? defaultApple?.title ?? title,
           iconUrl: apple?.iconUrl ?? defaultApple?.iconUrl ?? resolvedIconUrl,
+          appleIcon: apple?.appleIcon ?? defaultApple?.appleIcon,
           color: apple?.color ?? defaultApple?.color ?? resolvedColor,
           capable: apple?.capable ?? defaultApple?.capable,
           fullscreen: apple?.fullscreen ?? defaultApple?.fullscreen,
@@ -287,7 +282,7 @@ class SeoMetaTags extends StatelessComponent {
                 name: resolvedSiteName ?? title,
                 description: description,
                 url: resolvedSiteUrl ?? url,
-                inLanguage: resolvedLocale,
+                inLanguage: resolvedLocale?.replaceAll('_', '-'),
                 author: resolvedAuthor?.toSchemaDataType(),
                 publisher: resolvedPublisher?.toSchemaDataType(),
                 keywords: keywords,
@@ -305,7 +300,7 @@ class SeoMetaTags extends StatelessComponent {
                   publisher: resolvedPublisher?.toSchemaDataType(),
                   image: resolvedImageUrl?.toSchemaDataType(),
                   keywords: keywords,
-                  inLanguage: resolvedLocale,
+                  inLanguage: resolvedLocale?.replaceAll('_', '-'),
                 ),
                 given: schemaBlogPosting,
               ),
@@ -341,9 +336,20 @@ class Meta extends StatelessComponent {
   final String? content;
   final bool unique;
 
+  /// Stable per tag: `meta-name-<name>`, `-property-<property>`, then `-<id>`.
+  ///
+  /// The attribute kind is part of the id, so a `name` and a `property` with
+  /// the same text keep separate tags in `Document.head`.
+  String get _uniqueId => [
+    'meta',
+    if (name.isNotNullOrBlank) 'name-$name',
+    if (property.isNotNullOrBlank) 'property-$property',
+    ?id,
+  ].join('-');
+
   @override
   Component build(BuildContext context) => meta(
-    id: unique ? 'meta_$id$name$property'.hashSha256(length: 5) : id,
+    id: unique ? _uniqueId : id,
     name: name,
     content: content,
     attributes: {if (property.isNotNullOrBlank) 'property': property!},

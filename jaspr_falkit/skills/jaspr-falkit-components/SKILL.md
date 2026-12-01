@@ -46,7 +46,7 @@ Everything here renders on the server. The one browser API is `setThemePreferenc
 - `SeoMetaTags` renders `schemaBlogPosting` only when `type` (or `openGraph.type`) is `OgType.article`. See `references/page-head.md`.
 - A `script-src` Content-Security-Policy must allow the inline scripts of `ThemeBootScript`, `NavigationProgress`, and `SpeculationRules` (by hash); when `pwaScript` is set, also `AppleMeta`'s inline script (by hash) and the `pwaScript` host.
 - `someSchema.toSchemaDataType()` returns `SchemaDataType<Schema>`, which does not compile where a parameter expects `SchemaDataType<OrganizationSchema>`. Write `SchemaDataType(schema: someSchema)`. On strings and maps, `toSchemaDataType()` infers the type and is fine.
-- `PageHead` treats the first path segment as a language code only when it is exactly two characters (`/en/...`). A path such as `/zh-TW/...` gets no language swap in its alternates.
+- `PageHead` treats the first path segment as a language code only when it is one of `supportedLanguageCodes`, so `/ai/tools` is a page and `/zh-TW/...` swaps when `zh-TW` is listed.
 - Code that reaches the browser (`@client` islands and anything they import) never imports `dart:io`, `package:jaspr/server.dart`, or `jaspr_falserver`. Server code may use `dart:io`.
 - Write constructors with the type name (`const Foo(...)`, `Foo._()`), never `new(...)`: consuming apps run jaspr_builder 0.23.5, which rejects primary constructors.
 
