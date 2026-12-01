@@ -11,19 +11,13 @@ import 'package:yaml/yaml.dart';
 /// repository as two different sources, so sibling dependencies use it as is.
 const _repositoryUrl = 'https://github.com/Nextzy/jaspr-falconx';
 
-const _packages = [
-  'jaspr_falconnect',
-  'jaspr_falconx',
-  'jaspr_falkit',
-  'jaspr_falmodel',
-  'jaspr_falmonitor',
-  'jaspr_falserver',
-  'jaspr_falstore',
-  'jaspr_faltool',
-];
-
 Map<dynamic, dynamic> _pubspec(String path) =>
     loadYaml(File(path).readAsStringSync()) as Map<dynamic, dynamic>;
+
+/// The workspace members; each folder is named after its package.
+final List<String> _packages = (_pubspec('../pubspec.yaml')['workspace'] as List<dynamic>)
+    .cast<String>()
+    .toList();
 
 Map<dynamic, dynamic> _dependencies(String package) =>
     (_pubspec('../$package/pubspec.yaml')['dependencies']
