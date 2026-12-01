@@ -42,7 +42,7 @@ Each package depends on its siblings as git dependencies on this repository at i
 
 `jaspr_faltool`, `jaspr_falmodel`, and `jaspr_falconnect` depend on `dart_faltool`, `dart_falmodel`, and `dart_falconnect` as git dependencies from `https://github.com/Nextzy/dart-falconx`, at the ref their own `pubspec.yaml` pins. List a `dart_fal*` package yourself only with that url and that ref.
 
-To build against a local clone, put `dependency_overrides` with `path:` entries in a gitignored `pubspec_overrides.yaml` beside the app's `pubspec.yaml`.
+To build against a local clone, put `dependency_overrides` with `path:` entries in a gitignored `pubspec_overrides.yaml` beside the app's `pubspec.yaml`. Override every `jaspr_fal*` package your dependencies reach, not only the ones you list: an override that is missing leaves that sibling on its git `ref:`, so your local edits to it do not build.
 
 ## Imports
 
