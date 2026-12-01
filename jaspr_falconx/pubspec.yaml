@@ -1,6 +1,6 @@
 name: jaspr_falconx
 description: A dart falcon package.
-version: 4.6.0
+version: 4.6.1
 publish_to: none
 
 environment:
@@ -13,32 +13,32 @@ dependencies:
   jaspr_falconnect:
     git:
       url: https://github.com/Nextzy/jaspr-falconx
-      ref: 4.6.0
+      ref: 4.6.1
       path: jaspr_falconnect
   jaspr_falkit:
     git:
       url: https://github.com/Nextzy/jaspr-falconx
-      ref: 4.6.0
+      ref: 4.6.1
       path: jaspr_falkit
   jaspr_falmodel:
     git:
       url: https://github.com/Nextzy/jaspr-falconx
-      ref: 4.6.0
+      ref: 4.6.1
       path: jaspr_falmodel
   jaspr_falmonitor:
     git:
       url: https://github.com/Nextzy/jaspr-falconx
-      ref: 4.6.0
+      ref: 4.6.1
       path: jaspr_falmonitor
   jaspr_falstore:
     git:
       url: https://github.com/Nextzy/jaspr-falconx
-      ref: 4.6.0
+      ref: 4.6.1
       path: jaspr_falstore
   jaspr_faltool:
     git:
       url: https://github.com/Nextzy/jaspr-falconx
-      ref: 4.6.0
+      ref: 4.6.1
       path: jaspr_faltool
   jaspr_router: ^0.9.0
   universal_web: ^1.1.1+2

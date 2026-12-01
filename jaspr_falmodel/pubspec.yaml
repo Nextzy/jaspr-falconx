@@ -1,6 +1,6 @@
 name: jaspr_falmodel
 description: A new Flutter package project.
-version: 4.6.0
+version: 4.6.1
 publish_to: none
 
 environment:
@@ -17,7 +17,7 @@ dependencies:
   jaspr_faltool:
     git:
       url: https://github.com/Nextzy/jaspr-falconx
-      ref: 4.6.0
+      ref: 4.6.1
       path: jaspr_faltool
 
 dev_dependencies:
