@@ -113,7 +113,7 @@ final cmsBaseUrl = await resolveServerCmsBaseUrl(
 
 ## Sitemap
 
-`sitemapMiddleware` serves `/sitemap.xml` (GET and HEAD) from a `load` callback that returns `SitemapUrl` entries. Each entry has a `loc`, optional hreflang `alternates`, and an optional `lastModified`; `renderSitemap` writes the XML and escapes every URL.
+`sitemapMiddleware` serves `/sitemap.xml` (GET and HEAD) from a `load` callback that returns `SitemapUrl` entries. Each entry has a `loc`, optional hreflang `alternates`, and an optional `lastModified`; `renderSitemap` writes the XML and escapes every URL. The middleware keeps the rendered body for `cacheFor` (10 minutes by default), so `load` runs once per period however many requests arrive, and `HEAD` answers from the cached length.
 
 ```dart
 ServerApp.addMiddleware(assetMiddleware(buildId: buildId));

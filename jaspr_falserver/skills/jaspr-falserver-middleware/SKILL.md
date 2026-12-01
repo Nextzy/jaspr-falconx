@@ -19,7 +19,7 @@ The package is server-only: it imports `package:jaspr/server.dart` and `dart:io`
 | Version a link you write in the head | `versionedPath(path, buildId)`; `splitVersion`, `kVersionPrefix` | `references/assets.md` |
 | Change the cache lifetimes, or list the session cookies whose pages must stay private | `CacheHeaderPolicy(htmlEdgeTtl:, imageTtl:, fontTtl:, sessionCookieNames:)` | `references/assets.md` |
 | `Referrer-Policy`, `Permissions-Policy`, `Content-Security-Policy` | `securityHeadersMiddleware(...)` and the `default*` constants | `references/headers.md` |
-| `/sitemap.xml` | `sitemapMiddleware(load, path:)`, `SitemapUrl`, `renderSitemap` | `references/sitemap.md` |
+| `/sitemap.xml` | `sitemapMiddleware(load, path:, cacheFor:)`, `SitemapUrl`, `renderSitemap` | `references/sitemap.md` |
 | Use a private CMS URL only when it answers | `resolveServerCmsBaseUrl`, `validInternalCmsUrl`, `pingOk` | below |
 
 ## Wiring

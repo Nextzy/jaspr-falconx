@@ -50,6 +50,7 @@
 - `ArticleSchema.scholarlyArticle` takes `isPartOf` as `Map<String, dynamic>?`; before, it was `dynamic` and any other value was dropped without an error. A URL string no longer compiles.
 - `ContactPointSchema.emergency` no longer writes `contactOption: TollFree` or `hoursAvailable: 24/7`. It takes an optional `contactOption` and `hoursAvailable`, both `SchemaDataType<Schema>?` like `customerService`; pass `ContactPointSchema.create24x7Hours().toSchemaDataType()` for round-the-clock hours.
 - `Meta(unique: true)` writes the id `meta-name-<name>` and `-property-<property>` for each one set, then `-<id>` when `id` is set, instead of a 5-character SHA-256 hash. The id is the same on every render, and the hash no longer runs for each of the 30 or so tags of a page. A selector that matched the old hashed id must use the new one.
+- `sitemapMiddleware` keeps the rendered sitemap for the new `cacheFor`, 10 minutes by default; before, every GET and HEAD called `load` and rendered the whole body, which stalled the server isolate for 0.2 to 0.8 s on a 50,000-URL sitemap. A page you publish can take up to `cacheFor` to show in `/sitemap.xml`, and a `load` you already cache yourself now stacks its lifetime on top. Pass `cacheFor: Duration.zero` to render again for every request that does not overlap a running load. Requests that arrive during a load share it, a failed load is not cached, and `HEAD` answers with the cached `content-length`.
 
 ### Security
 
