@@ -14,7 +14,6 @@ dependencies:
       url: https://github.com/Nextzy/dart-falconx
       path: dart_falmodel
       ref: 2.5.1
-  #    path: /Users/nonthawit/Data/Github/FalconX/dart-falconx/dart_falmodel
   jaspr_faltool:
     path: ../jaspr_faltool
 

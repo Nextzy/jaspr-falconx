@@ -16,7 +16,6 @@ dependencies:
       url: https://github.com/Nextzy/dart-falconx
       path: dart_falconnect
       ref: 2.5.1
-#    path: /Users/nonthawit/Data/Github/FalconX/dart-falconx/dart_falconnect
   freezed_annotation: ^3.1.0
   jaspr_falmodel:
     path: ../jaspr_falmodel
