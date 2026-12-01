@@ -28,5 +28,10 @@ void main() {
       );
       expect(switchLocalePath('/th/a?x=1#top', 'en', codes), '/en/a?x=1#top');
     });
+
+    test('P2 cuts at the first of ? and #', () {
+      expect(switchLocalePath('/th/a#x?y', 'en', codes), '/en/a#x?y');
+      expect(switchLocalePath('/th/a?y#x', 'en', codes), '/en/a?y#x');
+    });
   });
 }

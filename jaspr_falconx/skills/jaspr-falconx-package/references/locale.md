@@ -10,7 +10,7 @@
 | `String pickLocale(String? acceptLanguage, Iterable<String> supported, {required String fallback})` | the best `supported` language from an `Accept-Language` value, else `fallback` |
 | `String switchLocalePath(String path, String toCode, Iterable<String> supported)` | `path` with its first segment replaced by `toCode` when that segment is in `supported`, else with `toCode` prefixed; keeps `?query` and `#fragment` |
 
-`pickLocale` lowercases each tag, drops its region subtag (`th-TH` matches `th`), ranks by q-value (ties keep header order), and refuses `q=0`. A missing, blank, or unmatched header returns `fallback`.
+`pickLocale` lowercases each tag, drops its region subtag (`th-TH` matches `th`), ranks by q-value (ties keep header order), and refuses `q=0`. A q-value must follow RFC 9110: `0` to `1` with at most three decimals; `NaN`, `Infinity`, `1.5`, `0.1234`, and `-1` count as 0. A missing, blank, or unmatched header returns `fallback`.
 
 | Call (`supported` = `['th', 'en']`) | Result |
 |---|---|
@@ -59,7 +59,7 @@ String languageSwitchHref(RouteState state, String toCode) =>
 ## Gotchas
 
 - List `supported` as lowercase base language codes (`'th'`, `'en'`). `pickLocale` compares only the lowercased language subtag, so an entry such as `'zh-TW'` or `'EN'` never matches; `localeFromPath` and `switchLocalePath` match segments exactly, so `/TH/...` is not a locale path.
-- `*` in `Accept-Language` matches nothing unless `supported` contains `'*'`; a q-value that does not parse counts as 0 and refuses the language.
+- `*` in `Accept-Language` matches nothing unless `supported` contains `'*'`; a q-value outside the RFC grammar counts as 0 and refuses the language.
 - `pickLocale` needs a real request. A `static`-mode build renders each page once at build time, with no visitor's `Accept-Language`, so the redirect above always picks `fallback` there.
 - `switchLocalePath` does not check `toCode` against `supported`, collapses empty segments, and drops a trailing `/`.
 - Code that reaches the browser (`@client` islands and anything they import) never imports `dart:io`, `package:jaspr/server.dart`, or `jaspr_falserver`. Server code may use `dart:io`.

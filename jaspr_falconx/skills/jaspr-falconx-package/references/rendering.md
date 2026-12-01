@@ -61,7 +61,7 @@ class ArticlePage extends StatelessComponent {
 | `void setResponseHeader(BuildContext context, String name, String value)` | `context.setHeader(name, value)` | does nothing |
 | `void markNotCacheable(BuildContext context)` | sets `cache-control: no-store` | does nothing |
 
-Call `markNotCacheable` when a page renders with incomplete data, so neither a browser nor a CDN keeps the degraded page. `assetMiddleware` from `jaspr_falserver` keeps a `cache-control` header the render already set.
+The helpers act as in the browser whenever the context is not a server render, such as under `testComponents`: `requestHeader` returns `null` and the setters do nothing. Call `markNotCacheable` when a page renders with incomplete data, so neither a browser nor a CDN keeps the degraded page. `assetMiddleware` from `jaspr_falserver` keeps a `cache-control` header the render already set.
 
 ```dart
 class PartialBanner extends StatelessComponent {

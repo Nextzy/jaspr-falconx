@@ -76,6 +76,9 @@
 - `ResultStreamFetcherList.fetchStream` and `fetchFuture` start a new fetch for a key right after `closeSync`, `closeAsync`, or a fetcher that closed itself on done or failure. Before, a fetcher read as open until its async close finished, so the call returned the closing stream and never listened to the new `call`.
 - `EmojiWrapper.wrapEmojis` keeps a flag such as 🇹🇭 and a multi-person or multi-part ZWJ sequence such as 👨‍👩‍👧 in one tag. Before, it wrapped each regional indicator, and each part after the first ZWJ, separately.
 - `ResultStreamFetcher.close()` completes on a fetcher whose `stream` nobody listened to. Before, `await fetcher.close()` waited for a first listener and never returned.
+- `pickLocale` reads a q-value by the RFC 9110 grammar: `0` to `1` with at most three decimals. Before, `NaN`, `Infinity`, `5`, and other numbers that `double.tryParse` accepts ranked above a plain tag, so `th;q=NaN` beat `en`; now each ranks as 0 and the language is refused.
+- `requestHeader`, `setResponseStatus`, `setResponseHeader`, `markNotCacheable`, and `applyPageErrorStatus` act as in the browser outside a server render. Before, they threw a `TypeError` naming `ServerAppBinding` under `jaspr_test`'s `testComponents`; now `requestHeader` returns `null` and the others do nothing.
+- `localeFromPath` and `switchLocalePath` find the query or fragment with two string scans instead of a regular expression, so the cost no longer grows with the length of a path that has no query.
 
 ## 4.6.1
 
