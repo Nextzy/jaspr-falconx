@@ -127,7 +127,7 @@ Every field is optional. One render emits, inside `Document.head`:
 | `DefaultOpenGraphMeta` | each `openGraph` field, else the page field (`title`, `type`, `url`, `imageUrl`, `description`, `locale`, `imageAlt`, `video`, sizes); `og:site_name` comes from `SeoDefaults.siteName` |
 | `ArticleOpenGraphMeta` | only for `OgType.article`; `openGraphArticle` fields, `author` falls back to the resolved author |
 | `TwitterMeta` | `site` and `creator`: `twitter`, then `SeoDefaults.twitter`. `card`: `twitter`, then `SeoDefaults.twitter`, then `summary_large_image` when there is an image, else `summary`. `title` and `description`: `twitter`, then the page `title` and `description`. `image` and `imageAlt`: `twitter`, then the resolved `imageUrl` and `imageAlt` (page value, then `SeoDefaults.imageUrl` and `SeoDefaults.imageAlt`) |
-| `PinterestMeta`, `AppleMeta`, `MicrosoftMeta` | the per-platform field (`appleIcon` included), then the `SeoDefaults` one, then `author`, `title`, `iconUrl`, `color` |
+| `PinterestMeta`, `AppleMeta`, `MicrosoftMeta` | the per-platform field, then the `SeoDefaults` one, then `author`, `title`, `iconUrl`, `color`; the `apple-touch-icon` is, first non-blank wins: the page `apple` `appleIcon`, the page `apple` `iconUrl`, the page `iconUrl`, the `SeoDefaults.apple` `appleIcon`, the `SeoDefaults.apple` `iconUrl`, then `SeoDefaults.iconUrl`; so a page `iconUrl` beats a site `appleIcon`, which beats a site `iconUrl` |
 | `AlternateLanguageMeta` | `alternateLanguageUrls`, when not empty |
 | `SchemaGroup(id: 'schema-group')` | `schemaBlog`, a WebSite schema (always), a BlogPosting schema (article only), `schemaPerson`, `schemaOrganization` (page value or default), and a `BreadcrumbListSchema` when `breadcrumbItems` is not empty |
 

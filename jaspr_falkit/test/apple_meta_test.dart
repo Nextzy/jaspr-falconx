@@ -102,6 +102,91 @@ void main() {
     expect(body, contains('/default-apple-180.png'));
   });
 
+  testServer('a page iconUrl beats the SeoDefaults appleIcon', (tester) async {
+    tester.pumpComponent(
+      const SeoDefaults(
+        apple: AppleMeta(appleIcon: '/site.png'),
+        child: Document.head(
+          children: [
+            SeoMetaTags(
+              title: 'T',
+              apple: AppleMeta(iconUrl: '/page.png'),
+            ),
+          ],
+        ),
+      ),
+    );
+    final body = (await tester.request('/')).body;
+
+    final link = RegExp('<link[^>]*rel="apple-touch-icon"[^>]*>')
+        .firstMatch(body)
+        ?.group(0);
+    expect(link, contains('href="/page.png"'));
+    expect(body, isNot(contains('/site.png')));
+  });
+
+  testServer('a page iconUrl without apple beats the SeoDefaults appleIcon', (
+    tester,
+  ) async {
+    tester.pumpComponent(
+      const SeoDefaults(
+        apple: AppleMeta(appleIcon: '/site.png'),
+        iconUrl: '/site-default.png',
+        child: Document.head(
+          children: [SeoMetaTags(title: 'T', iconUrl: '/page.png')],
+        ),
+      ),
+    );
+    final body = (await tester.request('/')).body;
+
+    final link = RegExp('<link[^>]*rel="apple-touch-icon"[^>]*>')
+        .firstMatch(body)
+        ?.group(0);
+    expect(link, contains('href="/page.png"'));
+  });
+
+  testServer('a SeoDefaults appleIcon beats the SeoDefaults iconUrl', (
+    tester,
+  ) async {
+    tester.pumpComponent(
+      const SeoDefaults(
+        apple: AppleMeta(appleIcon: '/site.png'),
+        iconUrl: '/site-default.png',
+        child: Document.head(children: [SeoMetaTags(title: 'T')]),
+      ),
+    );
+    final body = (await tester.request('/')).body;
+
+    final link = RegExp('<link[^>]*rel="apple-touch-icon"[^>]*>')
+        .firstMatch(body)
+        ?.group(0);
+    expect(link, contains('href="/site.png"'));
+  });
+
+  testServer('a page without an icon falls back to the SeoDefaults icon', (
+    tester,
+  ) async {
+    tester.pumpComponent(
+      const SeoDefaults(
+        apple: AppleMeta(appleIcon: '/site.png'),
+        child: Document.head(
+          children: [
+            SeoMetaTags(
+              title: 'T',
+              apple: AppleMeta(iconUrl: ' '),
+            ),
+          ],
+        ),
+      ),
+    );
+    final body = (await tester.request('/')).body;
+
+    final link = RegExp('<link[^>]*rel="apple-touch-icon"[^>]*>')
+        .firstMatch(body)
+        ?.group(0);
+    expect(link, contains('href="/site.png"'));
+  });
+
   testServer('F4 a blank appleIcon falls back to iconUrl', (tester) async {
     tester.pumpComponent(
       const Document.head(

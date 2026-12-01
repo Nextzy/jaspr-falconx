@@ -251,7 +251,10 @@ class SeoMetaTags extends StatelessComponent {
         AppleMeta(
           title: apple?.title ?? defaultApple?.title ?? title,
           iconUrl: apple?.iconUrl ?? defaultApple?.iconUrl ?? resolvedIconUrl,
-          appleIcon: apple?.appleIcon ?? defaultApple?.appleIcon,
+          appleIcon:
+              _appleIconOf(apple) ??
+              _firstNonBlank(iconUrl) ??
+              _appleIconOf(defaultApple),
           color: apple?.color ?? defaultApple?.color ?? resolvedColor,
           capable: apple?.capable ?? defaultApple?.capable,
           fullscreen: apple?.fullscreen ?? defaultApple?.fullscreen,
@@ -390,3 +393,10 @@ class LinkHeader extends StatelessComponent {
     events: events,
   );
 }
+
+/// The first non-blank of [meta]'s `appleIcon` and `iconUrl`, else null.
+String? _appleIconOf(AppleMeta? meta) =>
+    _firstNonBlank(meta?.appleIcon) ?? _firstNonBlank(meta?.iconUrl);
+
+String? _firstNonBlank(String? value) =>
+    value != null && value.trim().isNotEmpty ? value : null;

@@ -51,6 +51,8 @@
 - `ContactPointSchema.emergency` no longer writes `contactOption: TollFree` or `hoursAvailable: 24/7`. It takes an optional `contactOption` and `hoursAvailable`, both `SchemaDataType<Schema>?` like `customerService`; pass `ContactPointSchema.create24x7Hours().toSchemaDataType()` for round-the-clock hours.
 - `Meta(unique: true)` writes the id `meta-name-<name>` and `-property-<property>` for each one set, then `-<id>` when `id` is set, instead of a 5-character SHA-256 hash. The id is the same on every render, and the hash no longer runs for each of the 30 or so tags of a page. A selector that matched the old hashed id must use the new one.
 - `sitemapMiddleware` keeps the rendered sitemap for the new `cacheFor`, 10 minutes by default; before, every GET and HEAD called `load` and rendered the whole body, which stalled the server isolate for 0.2 to 0.8 s on a 50,000-URL sitemap. A page you publish can take up to `cacheFor` to show in `/sitemap.xml`, and a `load` you already cache yourself now stacks its lifetime on top. Pass `cacheFor: Duration.zero` to render again for every request that does not overlap a running load. Requests that arrive during a load share it, a failed load is not cached, and `HEAD` answers with the cached `content-length`.
+- `FalUsecase.requiredResultData` rethrows a `NetworkException` as a `NetworkException`, so `statusCode`, `response`, and `requestOptions` survive; before, it came back as a plain `CommonException` that kept only the type. A failed request now reaches an `on NetworkException` branch around a use case, which it skipped before, and an `is NetworkException` check on a caught `CommonException` is now true. An `on CommonException` branch still catches it, since `NetworkException` extends `CommonException`; a branch that tests `NetworkException` after `CommonException` in one `catch` chain never runs, so put it first.
+- `pickLocale` reads a q-value by the RFC 9110 grammar: `0` to `1` with at most three decimals. Before, `NaN`, `Infinity`, `5`, and other numbers that `double.tryParse` accepts ranked above a plain tag, so `th;q=NaN` beat `en`; now each ranks as 0 and the language is refused. A client that sent such a value and got that language now gets the next one.
 
 ### Security
 
@@ -63,11 +65,11 @@
 ### Changed
 
 - `jaspr_falserver` exports `versionedContextKey`, the key `assetMiddleware` sets in the context of a request it rewrote from `_v/`. A dynamic handler can check it and refuse the request.
-- `FalUsecase.requiredResultData` rethrows a `NetworkException` as a `NetworkException`, so `statusCode`, `response`, and `requestOptions` survive; before, it came back as a plain `CommonException` that kept only the type.
 - The `jaspr_falconnect` skill notes that an app which adds `auth` with `copyWith` must also set `baseUrl` or `auth.allowedHosts`.
 
 ### Fixed
 
+- `SeoMetaTags` resolves the `apple-touch-icon` per level: the page's `apple` icon (`appleIcon`, else `iconUrl`), then the page's own `iconUrl`, then the `SeoDefaults.apple` icon the same way. Before, a site default `appleIcon` beat the page's own `iconUrl`.
 - `SeoMetaTags` passes `AppleMeta.appleIcon`, from the page and from `SeoDefaults.apple`, on to the `apple-touch-icon` link; before, it dropped the value and the link never appeared.
 - `PageHead` renders a path with a malformed percent-escape, such as `/en/%E0%B8`. Before, decoding a segment threw a `FormatException` and one bad URL failed the server render; now that segment stays as written in the alternates and breadcrumbs.
 - `AppleMeta` with a blank `appleIcon` falls back to `iconUrl` for the `apple-touch-icon` link and the splash script; before, it wrote a link with an empty `href`, which iOS resolves to the page itself.
@@ -76,7 +78,6 @@
 - `ResultStreamFetcherList.fetchStream` and `fetchFuture` start a new fetch for a key right after `closeSync`, `closeAsync`, or a fetcher that closed itself on done or failure. Before, a fetcher read as open until its async close finished, so the call returned the closing stream and never listened to the new `call`.
 - `EmojiWrapper.wrapEmojis` keeps a flag such as 🇹🇭 and a multi-person or multi-part ZWJ sequence such as 👨‍👩‍👧 in one tag. Before, it wrapped each regional indicator, and each part after the first ZWJ, separately.
 - `ResultStreamFetcher.close()` completes on a fetcher whose `stream` nobody listened to. Before, `await fetcher.close()` waited for a first listener and never returned.
-- `pickLocale` reads a q-value by the RFC 9110 grammar: `0` to `1` with at most three decimals. Before, `NaN`, `Infinity`, `5`, and other numbers that `double.tryParse` accepts ranked above a plain tag, so `th;q=NaN` beat `en`; now each ranks as 0 and the language is refused.
 - `requestHeader`, `setResponseStatus`, `setResponseHeader`, `markNotCacheable`, and `applyPageErrorStatus` act as in the browser outside a server render. Before, they threw a `TypeError` naming `ServerAppBinding` under `jaspr_test`'s `testComponents`; now `requestHeader` returns `null` and the others do nothing.
 - `localeFromPath` and `switchLocalePath` find the query or fragment with two string scans instead of a regular expression, so the cost no longer grows with the length of a path that has no query.
 
