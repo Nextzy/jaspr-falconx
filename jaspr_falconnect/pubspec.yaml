@@ -1,6 +1,6 @@
 name: jaspr_falconnect
 description: A new Flutter package project.
-version: 4.6.1
+version: 5.0.0
 publish_to: none
 
 environment:
@@ -20,12 +20,12 @@ dependencies:
   jaspr_falmodel:
     git:
       url: https://github.com/Nextzy/jaspr-falconx
-      ref: 4.6.1
+      ref: 5.0.0
       path: jaspr_falmodel
   jaspr_faltool:
     git:
       url: https://github.com/Nextzy/jaspr-falconx
-      ref: 4.6.1
+      ref: 5.0.0
       path: jaspr_faltool
   pretty_dio_logger: ^1.4.0
 
