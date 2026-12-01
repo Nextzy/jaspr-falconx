@@ -68,14 +68,17 @@ script(src: versionedPath('scripts/analytics.js', buildId), defer: true),
 | Any status other than 2xx or 304 | `no-store` |
 | `_v/<current build id>/<file>` | `public, max-age=31536000, immutable` |
 | `_v/<other id>/<file>`, a tab left open across a deploy | `no-store` (the current file is served) |
-| `_v/<id>/<path without a file extension>` | 404 with `no-store` |
+| `_v/<id>/<path whose extension is not an asset extension>`, such as a page route or `.html` | 404 with `no-store` |
 | Image (`avif`, `webp`, `svg`, `png`, `jpg`, `jpeg`, `gif`, `ico`) | `public, max-age=86400` |
 | Font (`woff2`, `woff`, `ttf`, `otf`) | `public, max-age=2592000` |
+| Anything else, HTML included, for a request with `Authorization` or a session cookie | `private, no-store` |
 | Anything else, HTML included | `public, max-age=0, s-maxage=86400` |
 
 Browsers always revalidate HTML (`max-age=0`), while the CDN keeps it for `s-maxage`. A 304 gets the same header as the 2xx it revalidates.
 
-The three lifetimes are constructor parameters:
+A `_v/` path is served only for these asset extensions: `js`, `mjs`, `css`, `map`, `wasm`, the image extensions, and the font extensions. A response to a `_v/` request whose `content-type` is `text/html` gets `no-store`. Credentials change only the HTML row; the session cookies are the names you list in `sessionCookieNames`, empty by default.
+
+The three lifetimes and the session cookie names are constructor parameters. An app with a session cookie lists its name, or its per-visitor pages stay edge-cacheable:
 
 ```dart
 assetMiddleware(
@@ -84,6 +87,7 @@ assetMiddleware(
     htmlEdgeTtl: Duration(hours: 1), // default: 1 day
     imageTtl: Duration(days: 7), // default: 1 day
     fontTtl: Duration(days: 365), // default: 30 days
+    sessionCookieNames: {'sid'}, // default: none
   ),
 );
 ```
@@ -105,7 +109,7 @@ final cmsBaseUrl = await resolveServerCmsBaseUrl(
 );
 ```
 
-`validInternalCmsUrl` trims a value and removes one trailing `/`; it returns `null` unless the value is an absolute `http` or `https` URL with a host. `pingOk` returns `true` on 200, throws `StateError('HTTP <code>')` on another status, and throws on a network error or timeout.
+`validInternalCmsUrl` trims a value, normalizes it through `Uri` (lowercase scheme and host, upper-case percent escapes, no default port `:80` or `:443`), and removes one trailing `/`; it returns `null` unless the value is an absolute `http` or `https` URL with a host. `pingOk` returns `true` on 200, throws `StateError('HTTP <code>')` on another status, and throws on a network error or timeout.
 
 ## Sitemap
 

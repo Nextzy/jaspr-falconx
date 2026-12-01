@@ -28,9 +28,21 @@
 - A `DioException` that `FalRepository.runDataCatching` and `FalUsecase.runDomainCatching` catch now carries the stack trace of the catch, not the one Dio recorded.
 - `FalUsecase.runDomainCatching` now sets `developerMessage` to the text of the thrown object on the `DomainLayerException`; before it was `null`.
 - `ServerData` turns a thrown object into a `CommonException` that carries `developerMessage` and `originalException`; before, a thrown non-`Exception` object kept only its text and an `Exception` had no `developerMessage`. A thrown `DioException` becomes the `NetworkException` that `toException()` builds from it, so `statusCode` survives and `userMessage` holds the default message of that status.
+- `CacheHeaderPolicy.headerFor` takes a new required `hasCredentials` parameter. Pass `true` when the request carried `authorization` or one of `sessionCookieNames`; only the HTML row reads it. `assetMiddleware` already passes it.
+- `assetMiddleware` answers 404 with `no-store` for every `_v/<id>/` path whose extension is not `js`, `mjs`, `css`, `map`, `wasm`, an image extension, or a font extension. Before, only a path with no extension got the 404, so a `.json` or `.txt` file under `_v/` is no longer served; link it from an unversioned path.
+
+- `validInternalCmsUrl`, and so the URL `resolveServerCmsBaseUrl` returns and passes to its probe, is now the form `Uri` prints: lowercase scheme and host, upper-case percent escapes (`%2f` becomes `%2F`), decoded unreserved escapes (`%7e` becomes `~`), and no default port (`:80` on `http`, `:443` on `https`). A URL that was already in that form comes back unchanged.
+
+### Security
+
+- `assetMiddleware` no longer serves a page under `_v/<buildId>/` marked `immutable`. A path such as `_v/<id>/en/account/settings.html` or `_v/<id>/feed.xml`, which Jaspr renders as a page, reached the inner handler and got `public, max-age=31536000, immutable`, so a CDN could cache one visitor's page for a year. Now only a script, stylesheet, source map, wasm, image, or font extension is forwarded.
+- A page request with an `authorization` header, or a cookie named in the new `CacheHeaderPolicy.sessionCookieNames`, now gets `private, no-store` instead of `public, max-age=0, s-maxage=<htmlEdgeTtl>`. Versioned assets, images, and fonts keep their policy, and a `cache-control` your handler set still wins. `sessionCookieNames` is empty by default: list your session cookie, or its per-visitor pages stay edge-cacheable.
+- `resolveServerCmsBaseUrl` no longer writes the `user:password@` of the internal CMS URL to its log line, in its encoded or decoded form. Before, a probe error that named the URL put the password in the log.
+- `assetMiddleware` answers `no-store` to a `_v/` request whose response says `text/html`, so a dynamic route that answers an asset-looking path cannot be cached as `immutable`.
 
 ### Changed
 
+- `jaspr_falserver` exports `versionedContextKey`, the key `assetMiddleware` sets in the context of a request it rewrote from `_v/`. A dynamic handler can check it and refuse the request.
 - `FalUsecase.requiredResultData` rethrows a `NetworkException` as a `NetworkException`, so `statusCode`, `response`, and `requestOptions` survive; before, it came back as a plain `CommonException` that kept only the type.
 - The `jaspr_falconnect` skill notes that an app which adds `auth` with `copyWith` must also set `baseUrl` or `auth.allowedHosts`.
 

@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'dart:io';
 
-/// The normalized [value], or null when it is empty or not an absolute
+/// The canonical form of [value], or null when it is empty or not an absolute
 /// `http`/`https` URL with a host.
 ///
-/// Trims whitespace and removes one trailing `/`.
+/// Trims whitespace, normalizes through `Uri` (lowercase scheme and host,
+/// upper-case percent escapes, no default port), and removes one trailing `/`.
 String? validInternalCmsUrl(String? value) {
   final trimmed = value?.trim();
   if (trimmed == null || trimmed.isEmpty) return null;
@@ -15,9 +16,10 @@ String? validInternalCmsUrl(String? value) {
       (uri.scheme != 'http' && uri.scheme != 'https')) {
     return null;
   }
-  return trimmed.endsWith('/')
-      ? trimmed.substring(0, trimmed.length - 1)
-      : trimmed;
+  final canonical = uri.toString();
+  return canonical.endsWith('/')
+      ? canonical.substring(0, canonical.length - 1)
+      : canonical;
 }
 
 /// Chooses the CMS base URL for the server's own calls, checking first that
@@ -28,6 +30,9 @@ String? validInternalCmsUrl(String? value) {
 /// probe fails, says no, or throws, [log] gets one line naming the reason and
 /// the result is [publicUrl], so an unreachable private network never turns
 /// every page into a 503.
+///
+/// The user info (`user:password@`) of [internalUrl], encoded or decoded,
+/// never reaches [log]; an error text that names the URL loses it.
 Future<String> resolveServerCmsBaseUrl({
   required String publicUrl,
   String? internalUrl,
@@ -35,9 +40,15 @@ Future<String> resolveServerCmsBaseUrl({
   void Function(String message)? log,
 }) async {
   final internal = validInternalCmsUrl(internalUrl);
+  final secrets = _userInfoForms(internal);
+  String withoutUserInfo(String text) =>
+      secrets.fold(text, (text, form) => text.replaceAll('$form@', ''));
+  void logWithoutUserInfo(String message) =>
+      log?.call(withoutUserInfo(message));
+
   if (internal == null) {
     if (internalUrl != null && internalUrl.trim().isNotEmpty) {
-      log?.call(
+      logWithoutUserInfo(
         'The internal CMS URL is not an absolute http(s) URL; '
         'using the public CMS URL',
       );
@@ -46,18 +57,31 @@ Future<String> resolveServerCmsBaseUrl({
   }
   try {
     if (await probe(internal)) return internal;
-    log?.call(
+    logWithoutUserInfo(
       'The internal CMS URL did not answer the health probe; '
       'using the public CMS URL',
     );
   } on Object catch (error) {
-    log?.call(
+    logWithoutUserInfo(
       'The internal CMS URL probe failed '
-      '(${error.toString().replaceAll(RegExp(r'\s+'), ' ')}); '
+      // Redact before collapsing whitespace: a password may hold some.
+      '(${withoutUserInfo(error.toString()).replaceAll(RegExp(r'\s+'), ' ')}); '
       'using the public CMS URL',
     );
   }
   return publicUrl;
+}
+
+/// The user info of [url] as `Uri` prints it and as `Uri.decodeComponent`
+/// reads it; empty when [url] is null or has none.
+Set<String> _userInfoForms(String? url) {
+  final userInfo = url == null ? '' : Uri.parse(url).userInfo;
+  if (userInfo.isEmpty) return const {};
+  try {
+    return {userInfo, Uri.decodeComponent(userInfo)};
+  } on FormatException {
+    return {userInfo};
+  }
 }
 
 /// Whether `GET <baseUrl><path>` answers 200 within [timeout] in total

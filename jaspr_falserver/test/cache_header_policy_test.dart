@@ -8,6 +8,7 @@ void main() {
     String method = 'GET',
     int status = 200,
     bool setCookie = false,
+    bool credentials = false,
     String? existing,
     String? id = 'b1',
     CacheHeaderPolicy policy = p,
@@ -16,6 +17,7 @@ void main() {
     method: method,
     statusCode: status,
     hasSetCookie: setCookie,
+    hasCredentials: credentials,
     existing: existing,
     buildId: id,
   );
@@ -63,6 +65,27 @@ void main() {
     expect(h('en/profile', setCookie: true), 'no-store');
     expect(h('_v/b1/main.client.dart.js', setCookie: true), 'no-store');
     expect(h('fonts/a.woff2', setCookie: true), 'no-store');
+  });
+
+  test('credentials make only the HTML row private', () {
+    expect(h('en/profile', credentials: true), 'private, no-store');
+    expect(h('', credentials: true), 'private, no-store');
+    expect(
+      h('en/profile', status: 304, credentials: true),
+      'private, no-store',
+    );
+    expect(
+      h('_v/b1/main.client.dart.js', credentials: true),
+      'public, max-age=31536000, immutable',
+    );
+    expect(h('_v/old/a.js', credentials: true), 'no-store');
+    expect(h('images/a.png', credentials: true), 'public, max-age=86400');
+    expect(h('fonts/a.woff2', credentials: true), 'public, max-age=2592000');
+    expect(h('en/x', status: 404, credentials: true), 'no-store');
+  });
+
+  test('an existing header wins over credentials', () {
+    expect(h('en/profile', credentials: true, existing: 'no-store'), isNull);
   });
 
   test('current version is immutable', () {
