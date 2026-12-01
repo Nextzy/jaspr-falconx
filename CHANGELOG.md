@@ -1,5 +1,39 @@
 # Changelog
 
+## 5.0.0
+
+`jaspr_falconnect`, `jaspr_falmodel`, `jaspr_faltool`, and so `jaspr_falconx` move from `dart-falconx` 2.5.1 to 3.0.0.
+
+### Breaking
+
+- `dart-falconx` 3.0.0 changes what these packages re-export: the HTTP cache, `AuthConfig.allowedHosts`, the nullable `isUseToken`, the `Result` and stream helpers, the JSON-RPC `id` and `data` types, the `SocketClient` rewrite and `RequestSocketService` API, the removed `retryWithBackoff`, `guard`, `Future.delayed`, and `combineLatest`, and the date, number, and string extensions. Read its [3.0.0 changelog](https://github.com/Nextzy/dart-falconx/blob/3.0.0/CHANGELOG.md) before you upgrade; every item under its `Breaking` heading reaches an app through these barrels.
+- `FalRepository.runDataCatching`, `FalUsecase.runDomainCatching`, and `ServerData` take the `type` of a thrown object that is not a `CommonException` or a `DioException` from `toException(stackTrace:)` instead of `SystemErrorType.unexpected`. Each keeps its class (`DataLayerException`, `DomainLayerException`, and `CommonException`), the thrown object as `originalException`, and the stack trace, and leaves `userMessage` `null` so your `mapUserMessage` still translates it. A branch on `SystemErrorType.unexpected` now sees the types below:
+
+  | Thrown | `type` before | `type` now |
+  |---|---|---|
+  | `FormatException` | `SystemErrorType.unexpected` | `InputErrorType.invalidFormat` |
+  | `TypeError` or `NoSuchMethodError` | `SystemErrorType.unexpected` | `InputErrorType.type` |
+  | `RangeError` | `SystemErrorType.unexpected` | `InputErrorType.outOfRange` |
+  | `ArgumentError` | `SystemErrorType.unexpected` | `InputErrorType.argument` |
+  | `StateError` | `SystemErrorType.unexpected` | `SystemErrorType.system` |
+  | `TimeoutException` | `SystemErrorType.unexpected` | `TimeoutErrorType.timeout` |
+  | a plain `Exception` or a generic `IOException` | `SystemErrorType.unexpected` | `SystemErrorType.unknown` |
+  | a `dart:io` socket, TLS, HTTP, or file error | `SystemErrorType.unexpected` | the matching `ConnectivityErrorType` or `StorageErrorType` |
+  | `ConcurrentModificationError` | `SystemErrorType.unexpected` | `SystemErrorType.concurrency` |
+  | `OutOfMemoryError` or `StackOverflowError` | `SystemErrorType.unexpected` | `SystemErrorType.system` |
+  | `AsyncError` | `SystemErrorType.unexpected` | `AsyncErrorType.stream` |
+  | any other `Error`, such as `UnsupportedError` | `SystemErrorType.unexpected` | `SystemErrorType.unexpected` |
+  | any other object | `SystemErrorType.unexpected` | `SystemErrorType.unknown` |
+
+- A `DioException` that `FalRepository.runDataCatching` and `FalUsecase.runDomainCatching` catch now carries the stack trace of the catch, not the one Dio recorded.
+- `FalUsecase.runDomainCatching` now sets `developerMessage` to the text of the thrown object on the `DomainLayerException`; before it was `null`.
+- `ServerData` turns a thrown object into a `CommonException` that carries `developerMessage` and `originalException`; before, a thrown non-`Exception` object kept only its text and an `Exception` had no `developerMessage`. A thrown `DioException` becomes the `NetworkException` that `toException()` builds from it, so `statusCode` survives and `userMessage` holds the default message of that status.
+
+### Changed
+
+- `FalUsecase.requiredResultData` rethrows a `NetworkException` as a `NetworkException`, so `statusCode`, `response`, and `requestOptions` survive; before, it came back as a plain `CommonException` that kept only the type.
+- The `jaspr_falconnect` skill notes that an app which adds `auth` with `copyWith` must also set `baseUrl` or `auth.allowedHosts`.
+
 ## 4.6.1
 
 ### Fixed

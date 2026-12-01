@@ -13,7 +13,7 @@ dependencies:
     git:
       url: https://github.com/Nextzy/dart-falconx
       path: dart_falmodel
-      ref: 2.5.1
+      ref: 3.0.0
   jaspr_faltool:
     git:
       url: https://github.com/Nextzy/jaspr-falconx

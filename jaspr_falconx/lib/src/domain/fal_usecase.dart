@@ -7,29 +7,27 @@ const _missingData = DomainLayerException(type: BusinessErrorType.notFound);
 /// required data.
 abstract class FalUsecase {
   /// Runs [execute] and converts any thrown error into a failed [Result].
+  ///
+  /// A thrown object that is not a `CommonException` becomes a
+  /// [DomainLayerException] whose type `toException()` picks from its runtime
+  /// type, with no `userMessage`.
   Future<Result<T>> runDomainCatching<T>(
     Future<Result<T>> Function() execute,
   ) async {
     try {
       return await execute();
-    } on DioException catch (e) {
-      return Result.failure(e.toException());
+    } on DioException catch (e, st) {
+      return Result.failure(e.toException(stackTrace: st));
     } on CommonException catch (e) {
       return Result.failure(e);
-    } on Exception catch (e, st) {
-      return Result.failure(
-        DomainLayerException(
-          type: SystemErrorType.unexpected,
-          originalException: e,
-          stackTrace: st,
-        ),
-      );
     } on Object catch (e, st) {
+      final cause = e.toException(stackTrace: st);
       return Result.failure(
         DomainLayerException(
-          type: SystemErrorType.unexpected,
-          originalException: e,
-          stackTrace: st,
+          type: cause.type,
+          developerMessage: cause.developerMessage,
+          originalException: cause.originalException,
+          stackTrace: cause.stackTrace,
         ),
       );
     }

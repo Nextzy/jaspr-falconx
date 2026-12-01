@@ -49,6 +49,7 @@ It also sets `contentType` to JSON. Every other `HttpClientConfig` field keeps i
 
 ## Gotchas
 
+- An app that adds `auth` with `copyWith` must also set `baseUrl` (or `auth.allowedHosts`): `configure` throws `ArgumentError` when `auth` has no `allowedHosts` and `baseUrl` has no host. The token is stamped and refreshed only for that host; a later `setupBaseUrl()` call moves the allowed host.
 - The logger is added only when `debugLogging ?? kDebugMode` is true, so release builds (`kReleaseMode`) never construct it. Pass `debugLogging: false` to keep it off in debug runs too.
 - The logger prints the request line and errors, with no headers or bodies. It prints to the browser console in an island and to stdout on the server.
 - The logger is the last item of the returned config's `interceptors`, so `copyWith(interceptors: ...)` drops it. Pass your interceptors to `jasprHttpClientConfig` instead.

@@ -4,7 +4,8 @@ import 'package:jaspr_falconnect/jaspr_falconnect.dart';
 ///
 /// A `DioException` becomes the `NetworkException` from `toException()`, a
 /// `CommonException` becomes a [DataLayerException] with the same type, and
-/// any other object becomes an unexpected [DataLayerException].
+/// any other object becomes a [DataLayerException] whose type `toException()`
+/// picks from its runtime type, with no `userMessage`.
 abstract class FalRepository {
   /// Runs [execute] and converts any thrown error into a failed [Result].
   Future<Result<T>> runDataCatching<T>(
@@ -12,8 +13,8 @@ abstract class FalRepository {
   ) async {
     try {
       return await execute();
-    } on DioException catch (e) {
-      return Result.failure(e.toException());
+    } on DioException catch (e, st) {
+      return Result.failure(e.toException(stackTrace: st));
     } on DataLayerException catch (e) {
       return Result.failure(e);
     } on CommonException catch (e) {
@@ -27,12 +28,13 @@ abstract class FalRepository {
         ),
       );
     } on Object catch (e, st) {
+      final cause = e.toException(stackTrace: st);
       return Result.failure(
         DataLayerException(
-          type: SystemErrorType.unexpected,
-          developerMessage: e.toString(),
-          originalException: e,
-          stackTrace: st,
+          type: cause.type,
+          developerMessage: cause.developerMessage,
+          originalException: cause.originalException,
+          stackTrace: cause.stackTrace,
         ),
       );
     }
