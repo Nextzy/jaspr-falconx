@@ -36,6 +36,9 @@
 - `Monitoring.getDeviceId()` is removed; read `Monitoring.userDeviceId`, which no longer throws before `init`.
 - Sentry events lose the query and fragment of every URL before they are sent, including the page URL Sentry attaches and the request URL inside a `DioException` message. An app that reads them in Sentry must carry the data elsewhere. A URL without a scheme in free text is not scrubbed. An object in `extra`, message params, breadcrumb data, or your own `contexts` reaches Sentry as its scrubbed `toString()`, the text Sentry already sent for it.
 - `browser_name` reports Chromium Edge (`Edg/`, `EdgA/`, `EdgiOS/`) as Edge, and Chrome (`CriOS/`) and Firefox (`FxiOS/`) on iOS as Chrome and Firefox; before, they came back as Chrome and Safari. A dashboard that segments by `browser_name` shows a shift from Chrome and Safari to Edge, Chrome, and Firefox.
+- `ResultStreamFetcher.fetch` cancels the subscription of an earlier `fetch` on the same fetcher, so the latest fetch wins. Before, the first `call` kept running after `close()`, and its end closed the fetcher before the second `call` could report. Code that relied on two `call` streams feeding one fetcher must merge them into one `call`.
+- `ResultStreamFetcher.isClose` is `true` from the moment `close()` starts, not once the controller is closed, and `fetch` on a fetcher whose `close()` has started throws `StateError('ResultStreamFetcher is closed')`. Code that polls `isClose` to wait for the close to finish must await `close()` instead.
+- `KeyValueStorage.save` returns `false` when the browser's storage quota is full; before, `setItem` threw the `QuotaExceededError` and a caller could catch it. Check the return value instead.
 
 ### Security
 
@@ -55,6 +58,10 @@
 ### Fixed
 
 - `Monitoring.init` starts Sentry and Umami in a browser that blocks site data. Before, the `localStorage` read threw before any handler started, so error tracking stayed off for that user; now storage errors are logged and the in-memory device id is kept.
+- `KeyValueStorage` no longer throws in a browser that blocks site data: `load` returns `null`, `loadSafe` returns `defaultData`, `save` returns `false`, and `delete` and `deleteAll` do nothing. Each failure is logged with `Log.w`. Before, a `@client` island that read a preference in `initState` failed to build.
+- `ResultStreamFetcherList.fetchStream` and `fetchFuture` start a new fetch for a key right after `closeSync`, `closeAsync`, or a fetcher that closed itself on done or failure. Before, a fetcher read as open until its async close finished, so the call returned the closing stream and never listened to the new `call`.
+- `EmojiWrapper.wrapEmojis` keeps a flag such as 🇹🇭 and a multi-person or multi-part ZWJ sequence such as 👨‍👩‍👧 in one tag. Before, it wrapped each regional indicator, and each part after the first ZWJ, separately.
+- `ResultStreamFetcher.close()` completes on a fetcher whose `stream` nobody listened to. Before, `await fetcher.close()` waited for a first listener and never returned.
 
 ## 4.6.1
 

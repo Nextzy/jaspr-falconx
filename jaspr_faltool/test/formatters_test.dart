@@ -48,4 +48,19 @@ void main() {
       expect(none.toDateTime(), isNull);
     });
   });
+
+  group('EmojiWrapper', () {
+    const thaiFlag = '\u{1F1F9}\u{1F1ED}';
+    const family = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}';
+    const transgenderFlag = '\u{1F3F3}\uFE0F\u200D\u26A7\uFE0F';
+
+    test('F6 flags and ZWJ sequences stay one tag', () {
+      for (final emoji in [thaiFlag, family, transgenderFlag]) {
+        expect(
+          EmojiWrapper.wrapEmojis(emoji, className: 'e'),
+          '<span class="e">$emoji</span>',
+        );
+      }
+    });
+  });
 }

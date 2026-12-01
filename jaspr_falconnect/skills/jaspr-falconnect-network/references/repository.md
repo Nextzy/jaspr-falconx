@@ -28,12 +28,12 @@ Turns one `Stream<Result<T>>` into a `Stream<ComponentState<T?>>`.
 | Member | Behavior |
 |---|---|
 | `ResultStreamFetcher([StreamController<ComponentState<T?>>? controller])` | uses `controller`, or a new single-subscription `StreamController` |
-| `Stream<ComponentState<T?>> fetch(Stream<Result<T>> call)` | emits `ComponentState.loading(null)`, then `ComponentState.success(data)` for every success in `call` |
+| `Stream<ComponentState<T?>> fetch(Stream<Result<T>> call)` | emits `ComponentState.loading(null)`, then `ComponentState.success(data)` for every success in `call`; a second `fetch` cancels the first `call`, so the latest fetch wins |
 | `stream` | the same stream `fetch` returns |
-| `isClose` | `true` once the controller is closed |
+| `isClose` | `true` as soon as `close()` starts, and once the controller is closed |
 | `Future<void> close()` | cancels the `call` subscription and closes the stream |
 
-A failed `Result`, or an error thrown inside `call`, is added to the stream as an error carrying the exception and its stack trace, and the fetcher closes. When `call` is done, the fetcher closes too. A closed fetcher cannot fetch again; make a new one.
+A failed `Result`, or an error thrown inside `call`, is added to the stream as an error carrying the exception and its stack trace, and the fetcher closes. When `call` is done, the fetcher closes too. `fetch` on a fetcher whose `close()` has started throws `StateError('ResultStreamFetcher is closed')`; make a new one.
 
 ## `ResultStreamFetcherList`
 
@@ -123,4 +123,4 @@ The island starts the fetch behind `kIsWeb`, because `initState` also runs while
 - `ResultStreamFetcherList` backs each fetcher with a `BehaviorSubject`, so a debounced second call for an open key returns the same stream and its listener receives the latest state (and latest error), including the final success state when it subscribes late.
 - A debounced call ignores its own `call`: a future's result is discarded, and a stream is never listened to.
 - Reusing a key for a different `T` while its fetcher is open throws a `TypeError` from the cast. Give each type its own key.
-- `closeSync` and `closeAsync` close the fetchers but do not empty the list; closed fetchers are dropped on the next `fetchStream` or `fetchFuture`.
+- `closeSync` and `closeAsync` close the fetchers but do not empty the list; closed fetchers are dropped on the next `fetchStream` or `fetchFuture`. A fetcher reads as closed the moment its `close()` starts, so a `fetchStream` right after `closeSync`, or right after a fetcher closed itself on done or failure, starts a new fetch.
